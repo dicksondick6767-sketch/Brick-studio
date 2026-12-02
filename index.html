@@ -653,13 +653,11 @@
 
     <div class="toolbar-group">
       <button id="btnRun" class="btn btn-run" type="button">
-        <!-- Green Flag SVG -->
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M4 21V4h9l.4 2H20v10h-7l-.4-2H6v7H4z"/></svg>
         <span>Run</span>
       </button>
 
       <button id="btnStop" class="btn btn-stop" type="button">
-        <!-- Red Octagon SVG -->
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M7.86 2h8.28L22 7.86v8.28L16.14 22H7.86L2 16.14V7.86L7.86 2z"/></svg>
         <span>Stop</span>
       </button>
@@ -694,9 +692,7 @@
         <span>Block Palette</span>
         <span style="font-size: 0.7rem; font-weight: 700;">Click to Add</span>
       </div>
-      <div class="palette-body" id="paletteContainer">
-        <!-- Rendered dynamically by JS -->
-      </div>
+      <div class="palette-body" id="paletteContainer"></div>
     </section>
 
     <!-- Center Panel: Program Workspace -->
@@ -706,9 +702,7 @@
         <span id="runStateBadge" style="color: #0284c7;">Ready</span>
       </div>
 
-      <div id="workspaceCanvas" class="workspace-area">
-        <!-- Blocks rendered dynamically -->
-      </div>
+      <div id="workspaceCanvas" class="workspace-area"></div>
 
       <!-- Selected Block Parameter Inspector -->
       <div class="inspector-box" id="inspectorPanel">
@@ -719,7 +713,7 @@
       </div>
     </section>
 
-    <!-- Right Panel: Smart Hub & Live 2D Simulator -->
+    <!-- Right Panel: Smart Hub & Simulator -->
     <aside class="panel">
       <div class="panel-header">
         <span>Smart Hub &amp; Simulator</span>
@@ -740,7 +734,6 @@
 
             <div class="motor-stage">
               <div class="gear-ring">
-                <!-- Inline SVG Gear -->
                 <svg id="virtualGearSvg" viewBox="0 0 24 24" fill="#334155">
                   <path d="M12 15.5A3.5 3.5 0 0 1 8.5 12 3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5 3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97 0-.33-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.22l-2.49 1c-.52-.39-1.06-.73-1.69-.98l-.37-2.65A.506.506 0 0 0 14 2h-4c-.25 0-.46.18-.5.42l-.37 2.65c-.63.25-1.17.59-1.69.98l-2.49-1c-.22-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 11c-.04.34-.07.67-.07 1 0 .33.03.65.07.97l-2.11 1.66c-.19.15-.25.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.06.74 1.69.99l.37 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.37-2.65c.63-.26 1.17-.59 1.69-.99l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.66Z"/>
                 </svg>
@@ -810,9 +803,6 @@
 
   <script>
     document.addEventListener("DOMContentLoaded", () => {
-      // =========================================================================
-      // 1. CONSTANTS & WEDO 2.0 BLE SPECIFICATION
-      // =========================================================================
       const WEDO_HUB_SERVICE = "00001523-1212-efde-1523-785feabcd123";
       const WEDO_IO_SERVICE  = "00004f0e-1212-efde-1523-785feabcd123";
       const WEDO_BAT_SERVICE = "0000180f-0000-1000-8000-00805f9b34fb";
@@ -858,38 +848,28 @@
         { type: "ctrl_repeat",  cat: "ctrl",  label: "Repeat Loop (Count)",     defaults: { count: 3 } }
       ];
 
-      // =========================================================================
-      // 2. APPLICATION STATE
-      // =========================================================================
       const state = {
         blocks: [],
         selectedBlockId: null,
         activeBlockId: null,
         isRunning: false,
         runId: 0,
-        // Motor & Hub virtual + hardware state
         motorRunning: false,
-        motorPower: 8,         // 1..10
-        motorDirection: "cw",  // "cw" | "ccw"
-        targetPort: "auto",    // "auto" | "1" | "2" | "both"
+        motorPower: 8,
+        motorDirection: "cw",
+        targetPort: "auto",
         detectedMotorPorts: [],
         gearAngleDeg: 0,
         ledColorId: 3,
-        // Sensors
         motionDistance: 10,
         tiltState: "flat",
-        // BLE handles
         bleDevice: null,
         bleServer: null,
         outputChar: null,
         writeQueue: Promise.resolve(),
-        // Web Audio
         audioCtx: null
       };
 
-      // =========================================================================
-      // 3. DOM ELEMENT REFERENCES
-      // =========================================================================
       const el = {
         btnRun: document.getElementById("btnRun"),
         btnStop: document.getElementById("btnStop"),
@@ -921,9 +901,6 @@
         toastBox: document.getElementById("toastBox")
       };
 
-      // =========================================================================
-      // 4. LOGGING & TOAST HELPERS
-      // =========================================================================
       function log(msg, level = "info") {
         const line = document.createElement("div");
         line.className = `log-${level}`;
@@ -941,9 +918,6 @@
         toastTimer = setTimeout(() => el.toastBox.classList.remove("show"), 2600);
       }
 
-      // =========================================================================
-      // 5. NATIVE WEB AUDIO API PIEZO SYNTHESIZER
-      // =========================================================================
       function playPiezoTone(freqHz, durationSec) {
         try {
           if (!state.audioCtx) {
@@ -957,7 +931,7 @@
           const now = state.audioCtx.currentTime;
           const osc = state.audioCtx.createOscillator();
           const gain = state.audioCtx.createGain();
-          osc.type = "square"; // Authentic WeDo piezo buzzer timbre
+          osc.type = "square";
           osc.frequency.setValueAtTime(freqHz, now);
 
           gain.gain.setValueAtTime(0.08, now);
@@ -967,14 +941,9 @@
           gain.connect(state.audioCtx.destination);
           osc.start(now);
           osc.stop(now + Math.max(0.08, durationSec));
-        } catch (err) {
-          // Audio playback non-fatal
-        }
+        } catch (err) {}
       }
 
-      // =========================================================================
-      // 6. WEB BLUETOOTH DRIVER (RESILIENT & NON-BLOCKING)
-      // =========================================================================
       function updateBleConnectionUI(isConnected, deviceName = "") {
         if (isConnected) {
           el.btnConnect.classList.add("connected");
@@ -1023,12 +992,10 @@
           const server = await device.gatt.connect();
           state.bleServer = server;
 
-          // 1. Resolve I/O Service & Output Characteristic (0x1565)
           const ioService = await server.getPrimaryService(WEDO_IO_SERVICE);
           state.outputChar = await ioService.getCharacteristic(CHAR_OUTPUT_CMD);
           log("Output Command characteristic (0x1565) ready.", "ok");
 
-          // 2. Optional Attached I/O auto-detection (wrapped so failure never aborts connection)
           try {
             const hubService = await server.getPrimaryService(WEDO_HUB_SERVICE);
             const attachedChar = await hubService.getCharacteristic(CHAR_ATTACHED_IO);
@@ -1056,7 +1023,7 @@
           updateBleConnectionUI(true, device.name || "WeDo 2.0 Hub");
           log("Connected to WeDo 2.0 Smart Hub!", "ok");
           showToast("Connected to WeDo 2.0 Hub!");
-          await setHubLed(6); // Flash green on connect
+          await setHubLed(6);
         } catch (err) {
           updateBleConnectionUI(false);
           const msg = err && err.message ? err.message : String(err);
@@ -1092,9 +1059,6 @@
         }
       }
 
-      // =========================================================================
-      // 7. HARDWARE & VIRTUAL HUB OUTPUT ACTIONS
-      // =========================================================================
       function getActiveMotorPorts() {
         if (state.targetPort === "1") return [1];
         if (state.targetPort === "2") return [2];
@@ -1113,7 +1077,7 @@
         }
 
         const pwr = Math.max(1, Math.min(10, Math.round(state.motorPower)));
-        const pwm = pwr * 10; // 10..100%
+        const pwm = pwr * 10;
         const byteVal = state.motorDirection === "ccw" ? ((256 - pwm) & 0xFF) : (pwm & 0xFF);
         const dirText = state.motorDirection === "cw" ? "CW ↻" : "CCW ↺";
 
@@ -1151,7 +1115,6 @@
         playPiezoTone(noteObj.freq, durationSec);
       }
 
-      // Smooth 60fps requestAnimationFrame delta-time loop for Virtual Gear
       let lastFrameTime = null;
       function animateVirtualGear(now) {
         if (lastFrameTime !== null) {
@@ -1168,9 +1131,6 @@
       }
       requestAnimationFrame(animateVirtualGear);
 
-      // =========================================================================
-      // 8. BLOCK WORKSPACE & INSPECTOR RENDERING
-      // =========================================================================
       function makeId() {
         return "b_" + Math.random().toString(36).slice(2, 9);
       }
@@ -1254,7 +1214,6 @@
           if (state.selectedBlockId === block.id) card.classList.add("selected");
           if (state.activeBlockId === block.id) card.classList.add("running-active");
 
-          // Top mini controls: Move Left, Move Right, Delete
           const topBar = document.createElement("div");
           topBar.className = "block-top-controls";
 
@@ -1446,9 +1405,6 @@
         }
       }
 
-      // =========================================================================
-      // 9. PROGRAM EXECUTION ENGINE
-      // =========================================================================
       function waitMs(ms, token) {
         return new Promise(resolve => {
           const start = performance.now();
@@ -1574,9 +1530,6 @@
         log("Program stopped.", "warn");
       }
 
-      // =========================================================================
-      // 10. PRESETS & STANDALONE HTML EXPORT
-      // =========================================================================
       function loadPreset(name) {
         stopProgram();
         const presets = {
@@ -1634,9 +1587,6 @@
         log("Downloaded standalone HTML file.", "ok");
       }
 
-      // =========================================================================
-      // 11. WIRE ALL EVENT LISTENERS CLEANLY
-      // =========================================================================
       el.btnRun.addEventListener("click", runProgram);
       el.btnStop.addEventListener("click", stopProgram);
       el.btnConnect.addEventListener("click", () => connectWeDoHub(false));
@@ -1648,7 +1598,6 @@
         loadPreset(e.target.value);
       });
 
-      // Port Selector Buttons
       el.portSelectorGroup.querySelectorAll(".port-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           state.targetPort = btn.dataset.port;
@@ -1659,7 +1608,6 @@
         });
       });
 
-      // Test Motor Pulse (Power 8 for 1 second)
       el.btnTestPulse.addEventListener("click", () => {
         log("Testing motor pulse (Power 8 for 1s)...", "info");
         state.motorPower = 8;
@@ -1671,7 +1619,6 @@
         }, 1000);
       });
 
-      // Simulated Motion Distance Slider
       el.motionSlider.addEventListener("input", (e) => {
         const val = parseInt(e.target.value, 10);
         state.motionDistance = val;
@@ -1686,7 +1633,6 @@
         }
       });
 
-      // Simulated Tilt Buttons
       el.tiltButtonGrid.querySelectorAll(".tilt-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           const tilt = btn.dataset.tilt;
@@ -1707,9 +1653,6 @@
         });
       });
 
-      // =========================================================================
-      // 12. INITIALIZE STUDIO
-      // =========================================================================
       renderPalette();
       loadPreset("spin_flash");
       log("WeDo 2.0 Coding Studio ready.", "ok");
