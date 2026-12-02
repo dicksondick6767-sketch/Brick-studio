@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WeDo Studio</title>
+<title>WeDo Studio v1.1</title>
 
 <script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
@@ -22,7 +22,7 @@ body {
 }
 
 header {
-  height: 65px;
+  min-height: 65px;
   background: #19243b;
   display: flex;
   align-items: center;
@@ -46,18 +46,16 @@ button {
   color: white;
 }
 
-.connect { background: #2878e8; }
-.run { background: #20a66b; }
-.stop { background: #dc4755; }
-
 button:disabled {
   opacity: .5;
   cursor: not-allowed;
 }
 
-main {
-  padding: 15px;
-}
+.connect { background: #2878e8; }
+.run { background: #20a66b; }
+.stop { background: #dc4755; }
+
+main { padding: 15px; }
 
 .toolbar {
   display: flex;
@@ -107,7 +105,7 @@ main {
 }
 
 #console {
-  height: 110px;
+  height: 140px;
   overflow-y: auto;
   font-family: monospace;
   font-size: 12px;
@@ -115,12 +113,19 @@ main {
   white-space: pre-wrap;
 }
 
-@media(max-width:650px) {
-  .bottom { grid-template-columns: 1fr; }
-  .status { width: 100%; margin-left: 0; }
-  .editor { height: 60vh; }
+.info {
+  color: #aab8d0;
+  font-size: 13px;
 }
 
+@media(max-width:650px) {
+  .bottom { grid-template-columns: 1fr; }
+  .status {
+    width: 100%;
+    margin-left: 0;
+  }
+  .editor { height: 60vh; }
+}
 </style>
 </head>
 
@@ -128,21 +133,24 @@ main {
 
 <header>
   <div class="logo">🧱 WeDo Studio</div>
-  <div>v1.0</div>
+  <div>v1.1</div>
 </header>
 
 <main>
 
 <div class="toolbar">
-  <button class="connect" id="connectBtn" onclick="connectHub()">
+  <button class="connect" id="connectBtn"
+    onclick="connectHub()">
     Connect Hub
   </button>
 
-  <button class="run" onclick="runProgram()">
+  <button class="run" id="runBtn"
+    onclick="runProgram()">
     ▶ Run
   </button>
 
-  <button class="stop" onclick="stopProgram()">
+  <button class="stop" id="stopBtn"
+    onclick="stopProgram()">
     ■ Stop
   </button>
 
@@ -162,11 +170,14 @@ main {
     <p id="hubName">No hub connected</p>
     <p id="hubPorts">Ports: Unknown</p>
     <p id="hubBattery">Battery: Unknown</p>
+    <p class="info" id="hubDetails">
+      Waiting for connection...
+    </p>
   </div>
 
   <div class="panel">
     <h3>Console</h3>
-    <div id="console">WeDo Studio started.</div>
+    <div id="console">WeDo Studio v1.1 started.</div>
   </div>
 
 </div>
@@ -175,6 +186,7 @@ main {
 <xml id="toolbox" style="display:none">
 
   <category name="Control" colour="#e6ae32">
+
     <block type="controls_repeat_ext">
       <value name="TIMES">
         <shadow type="math_number">
@@ -182,28 +194,40 @@ main {
         </shadow>
       </value>
     </block>
+
     <block type="wedo_wait"></block>
+
   </category>
 
   <category name="Motors" colour="#24b879">
+
     <block type="wedo_motor"></block>
     <block type="wedo_stop"></block>
+
   </category>
 
   <category name="Logic" colour="#547ce8">
+
     <block type="controls_if"></block>
     <block type="logic_compare"></block>
     <block type="logic_boolean"></block>
+
   </category>
 
   <category name="Math" colour="#a56be0">
+
     <block type="math_number"></block>
     <block type="math_arithmetic"></block>
+
   </category>
 
 </xml>
 
 <script>
+
+// ==================================
+// BLUETOOTH SETTINGS
+// ==================================
 
 let hub = null;
 let outputCharacteristic = null;
@@ -215,43 +239,73 @@ const SERVICE_UUID =
 const OUTPUT_UUID =
   "00001565-1212-efde-1523-785feabcd123";
 
+
+// ==================================
+// CONSOLE
+// ==================================
+
 function log(message) {
   const box = document.getElementById("console");
+
   box.textContent += "\n> " + message;
   box.scrollTop = box.scrollHeight;
 }
 
 function setStatus(message) {
-  document.getElementById("status").textContent = message;
+  document.getElementById("status").textContent =
+    message;
 }
 
-// Custom blocks
+function updateButtons(connected) {
+  document.getElementById("connectBtn").disabled =
+    connected;
+
+  document.getElementById("runBtn").disabled =
+    !connected;
+}
+
+
+// ==================================
+// CUSTOM BLOCKS
+// ==================================
 
 Blockly.Blocks["wedo_motor"] = {
   init: function() {
+
     this.appendDummyInput()
       .appendField("Run motor")
-      .appendField(new Blockly.FieldDropdown([
-        ["Port 1", "1"],
-        ["Port 2", "2"]
-      ]), "PORT")
+      .appendField(
+        new Blockly.FieldDropdown([
+          ["Port 1", "1"],
+          ["Port 2", "2"]
+        ]),
+        "PORT"
+      )
       .appendField("speed")
-      .appendField(new Blockly.FieldNumber(50, 0, 100), "SPEED");
+      .appendField(
+        new Blockly.FieldNumber(50, -100, 100),
+        "SPEED"
+      );
 
     this.setPreviousStatement(true);
     this.setNextStatement(true);
     this.setColour("#24b879");
   }
 };
+
 
 Blockly.Blocks["wedo_stop"] = {
   init: function() {
+
     this.appendDummyInput()
       .appendField("Stop motor")
-      .appendField(new Blockly.FieldDropdown([
-        ["Port 1", "1"],
-        ["Port 2", "2"]
-      ]), "PORT");
+      .appendField(
+        new Blockly.FieldDropdown([
+          ["Port 1", "1"],
+          ["Port 2", "2"]
+        ]),
+        "PORT"
+      );
 
     this.setPreviousStatement(true);
     this.setNextStatement(true);
@@ -259,11 +313,16 @@ Blockly.Blocks["wedo_stop"] = {
   }
 };
 
+
 Blockly.Blocks["wedo_wait"] = {
   init: function() {
+
     this.appendDummyInput()
       .appendField("Wait")
-      .appendField(new Blockly.FieldNumber(1, 0, 60), "SECONDS")
+      .appendField(
+        new Blockly.FieldNumber(1, 0, 60),
+        "SECONDS"
+      )
       .appendField("seconds");
 
     this.setPreviousStatement(true);
@@ -272,174 +331,323 @@ Blockly.Blocks["wedo_wait"] = {
   }
 };
 
-// JavaScript block generators
 
-const generator = javascript.javascriptGenerator;
+// ==================================
+// JAVASCRIPT GENERATORS
+// ==================================
 
-generator.forBlock["wedo_motor"] = function(block) {
+const generator =
+  javascript.javascriptGenerator;
+
+
+generator.forBlock["wedo_motor"] =
+function(block) {
+
   const port = block.getFieldValue("PORT");
   const speed = block.getFieldValue("SPEED");
 
   return `await motor(${port}, ${speed});\n`;
 };
 
-generator.forBlock["wedo_stop"] = function(block) {
+
+generator.forBlock["wedo_stop"] =
+function(block) {
+
   const port = block.getFieldValue("PORT");
 
   return `await motor(${port}, 0);\n`;
 };
 
-generator.forBlock["wedo_wait"] = function(block) {
+
+generator.forBlock["wedo_wait"] =
+function(block) {
+
   const seconds = block.getFieldValue("SECONDS");
 
   return `await wait(${seconds});\n`;
 };
 
-// Start Blockly
 
-const workspace = Blockly.inject("blocklyDiv", {
-  toolbox: document.getElementById("toolbox"),
-  trashcan: true,
-  sounds: true,
-  grid: {
-    spacing: 20,
-    length: 3,
-    colour: "#ddd",
-    snap: true
-  },
-  zoom: {
-    controls: true,
-    wheel: true,
-    startScale: 0.9,
-    maxScale: 1.5,
-    minScale: 0.5,
-    scaleSpeed: 1.2
-  },
-  move: {
-    scrollbars: true,
-    drag: true,
-    wheel: true
+// ==================================
+// START BLOCKLY
+// ==================================
+
+const workspace = Blockly.inject(
+  "blocklyDiv",
+  {
+    toolbox: document.getElementById("toolbox"),
+
+    trashcan: true,
+    sounds: true,
+
+    grid: {
+      spacing: 20,
+      length: 3,
+      colour: "#ddd",
+      snap: true
+    },
+
+    zoom: {
+      controls: true,
+      wheel: true,
+      startScale: 0.9,
+      maxScale: 1.5,
+      minScale: 0.5,
+      scaleSpeed: 1.2
+    },
+
+    move: {
+      scrollbars: true,
+      drag: true,
+      wheel: true
+    }
   }
-});
+);
 
-// Bluetooth connection
+
+// ==================================
+// BLUETOOTH CONNECTION
+// ==================================
 
 async function connectHub() {
+
   if (!navigator.bluetooth) {
-    alert("Web Bluetooth is not supported in this browser. Try Chrome or Edge on a supported device.");
+
+    alert(
+      "Web Bluetooth is not supported. Try Chrome on Android or a supported desktop browser."
+    );
+
     return;
   }
 
   try {
+
     setStatus("● Searching...");
-    log("Opening Bluetooth device picker...");
+    log("Opening Bluetooth picker...");
 
     hub = await navigator.bluetooth.requestDevice({
-      filters: [
-        { services: [SERVICE_UUID] }
-      ],
+
+      acceptAllDevices: true,
+
       optionalServices: [
+        SERVICE_UUID,
         "00001523-1212-efde-1523-785feabcd123",
         "0000180f-0000-1000-8000-00805f9b34fb"
       ]
+
     });
 
-    hub.addEventListener("gattserverdisconnected", () => {
-      outputCharacteristic = null;
-      setStatus("● Disconnected");
-      document.getElementById("hubName").textContent =
-        "No hub connected";
-      log("Hub disconnected.");
-    });
+    hub.addEventListener(
+      "gattserverdisconnected",
+      handleDisconnect
+    );
+
+    log("Selected: " + hub.name);
+    setStatus("● Connecting...");
 
     const server = await hub.gatt.connect();
 
-    const service = await server.getPrimaryService(SERVICE_UUID);
+    const service =
+      await server.getPrimaryService(SERVICE_UUID);
 
     outputCharacteristic =
       await service.getCharacteristic(OUTPUT_UUID);
 
     setStatus("● Connected");
+
     document.getElementById("hubName").textContent =
       "Connected: " + hub.name;
 
-    log("Connected to " + hub.name);
+    document.getElementById("hubPorts").textContent =
+      "Ports: 1 and 2";
+
+    document.getElementById("hubDetails").textContent =
+      "Bluetooth connection established.";
+
+    updateButtons(true);
+
+    log("Connected successfully.");
     log("Output characteristic found.");
 
   } catch(error) {
+
+    outputCharacteristic = null;
+
     setStatus("● Connection failed");
+
     log("Bluetooth error: " + error.message);
+
     console.error(error);
+
+    updateButtons(false);
   }
 }
 
-// Motor control
+
+// ==================================
+// DISCONNECTION
+// ==================================
+
+function handleDisconnect() {
+
+  outputCharacteristic = null;
+  programRunning = false;
+
+  setStatus("● Disconnected");
+
+  document.getElementById("hubName").textContent =
+    "No hub connected";
+
+  document.getElementById("hubPorts").textContent =
+    "Ports: Unknown";
+
+  document.getElementById("hubDetails").textContent =
+    "Waiting for connection...";
+
+  updateButtons(false);
+
+  log("Hub disconnected.");
+}
+
+
+// ==================================
+// BLUETOOTH WRITE
+// ==================================
+
+async function sendPacket(packet) {
+
+  if (!outputCharacteristic) {
+    throw new Error("Hub is not connected.");
+  }
+
+  if (outputCharacteristic.properties.write) {
+
+    await outputCharacteristic.writeValueWithResponse(
+      packet
+    );
+
+  } else if (
+    outputCharacteristic.properties.writeWithoutResponse
+  ) {
+
+    await outputCharacteristic.writeValueWithoutResponse(
+      packet
+    );
+
+  } else {
+
+    throw new Error(
+      "Characteristic does not support writing."
+    );
+  }
+}
+
+
+// ==================================
+// MOTOR CONTROL
+// ==================================
+
+// EXPERIMENTAL PACKET FORMAT.
+// Verify against the actual hub protocol
+// before relying on physical motor control.
 
 async function motor(port, speed) {
+
   if (!outputCharacteristic) {
-    log("Cannot run motor: connect the hub first.");
+    log("Connect the hub first.");
     return;
   }
 
   if (!programRunning) return;
 
-  speed = Math.max(-100, Math.min(100, speed));
-
-  // Experimental output packet.
-  // Verify against the LEGO WeDo 2.0 SDK protocol
-  // before relying on physical motor control.
+  speed = Math.max(
+    -100,
+    Math.min(100, speed)
+  );
 
   const power = speed < 0
     ? 256 + speed
     : speed;
 
   const packet = new Uint8Array([
-    0x01,
     Number(port),
+    0x01,
     0x01,
     power
   ]);
 
   try {
-    await outputCharacteristic.writeValue(packet);
-    log("Motor command: Port " + port + ", speed " + speed);
+
+    await sendPacket(packet);
+
+    log(
+      "Motor " + port +
+      " command sent. Speed: " + speed
+    );
+
   } catch(error) {
-    log("Motor command error: " + error.message);
+
+    log("Motor error: " + error.message);
+
     throw error;
   }
 }
 
+
+// ==================================
+// WAIT
+// ==================================
+
 function wait(seconds) {
+
   return new Promise(resolve => {
-    setTimeout(resolve, seconds * 1000);
+
+    setTimeout(
+      resolve,
+      seconds * 1000
+    );
+
   });
 }
 
-// Run program
+
+// ==================================
+// RUN PROGRAM
+// ==================================
 
 async function runProgram() {
+
   if (programRunning) return;
 
   if (!outputCharacteristic) {
-    alert("Connect your WeDo hub first!");
+
+    alert("Connect your hub first!");
+
     return;
   }
 
-  const code = generator.workspaceToCode(workspace);
+  const code =
+    generator.workspaceToCode(workspace);
 
   if (!code.trim()) {
+
     alert("Add some blocks first!");
+
     return;
   }
 
   programRunning = true;
+
   log("Program started!");
 
   try {
+
     const program = new Function(
       "motor",
       "wait",
-      "return (async () => {" + code + "})();"
+      "return (async () => {" +
+      code +
+      "})();"
     );
 
     await program(motor, wait);
@@ -449,40 +657,71 @@ async function runProgram() {
     }
 
   } catch(error) {
+
     log("Program error: " + error.message);
+
     console.error(error);
 
   } finally {
+
     programRunning = false;
   }
 }
 
-// Stop program
+
+// ==================================
+// STOP PROGRAM
+// ==================================
 
 async function stopProgram() {
+
   programRunning = false;
 
   log("Stop requested.");
 
-  if (outputCharacteristic) {
-    try {
-      // Stop both motor ports.
-      for (const port of [1, 2]) {
-        const packet = new Uint8Array([
-          0x01, port, 0x01, 0
-        ]);
+  if (!outputCharacteristic) {
+    log("No connected hub.");
+    return;
+  }
 
-        await outputCharacteristic.writeValue(packet);
-      }
+  try {
 
-      log("Stop commands sent.");
+    // Experimental stop packets.
+    // Uses the same packet structure as
+    // the experimental motor commands.
 
-    } catch(error) {
-      log("Could not send stop command: " + error.message);
+    for (const port of [1, 2]) {
+
+      const packet = new Uint8Array([
+        port,
+        0x01,
+        0x01,
+        0x00
+      ]);
+
+      await sendPacket(packet);
     }
+
+    log("Stop packets sent.");
+
+  } catch(error) {
+
+    log("Stop error: " + error.message);
+
   }
 }
 
+
+// ==================================
+// INITIALIZATION
+// ==================================
+
+updateButtons(false);
+
+log("Blockly editor ready.");
+log("Waiting for Bluetooth connection.");
+
 </script>
+
 </body>
 </html>
