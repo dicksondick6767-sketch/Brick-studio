@@ -1,1663 +1,359 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WeDo 2.0 Coding Studio</title>
-  <style>
-    :root {
-      --bg-app: #f1f5f9;
-      --bg-card: #ffffff;
-      --bg-subtle: #f8fafc;
-      --border: #cbd5e1;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --event-bg: #facc15;
-      --event-dark: #ca8a04;
-      --event-text: #422006;
-      --motor-bg: #22c55e;
-      --motor-dark: #15803d;
-      --hub-bg: #a855f7;
-      --hub-dark: #7e22ce;
-      --ctrl-bg: #f97316;
-      --ctrl-dark: #c2410c;
-      --primary: #2563eb;
-      --danger: #dc2626;
-      --success: #16a34a;
-      --radius: 14px;
-      --shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg-app);
-      color: var(--text-main);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      user-select: none;
-    }
-
-    /* Header Toolbar */
-    header {
-      background: var(--bg-card);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-      z-index: 20;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #0284c7, #2563eb);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 18px;
-      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.3);
-    }
-
-    .brand h1 {
-      font-size: 1.15rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .brand p {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-
-    .toolbar-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    button, select, input {
-      font-family: inherit;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 9px 14px;
-      border-radius: 11px;
-      border: 1px solid transparent;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .btn:active {
-      transform: scale(0.96);
-    }
-
-    .btn-run {
-      background: var(--success);
-      color: #fff;
-      box-shadow: 0 3px 0 #15803d;
-    }
-    .btn-run:hover { background: #15803d; }
-
-    .btn-stop {
-      background: var(--danger);
-      color: #fff;
-      box-shadow: 0 3px 0 #991b1b;
-    }
-    .btn-stop:hover { background: #b91c1c; }
-
-    .btn-ble {
-      background: var(--primary);
-      color: #fff;
-      box-shadow: 0 3px 0 #1d4ed8;
-    }
-    .btn-ble:hover { background: #1d4ed8; }
-
-    .btn-ble.connected {
-      background: #0d9488;
-      box-shadow: 0 3px 0 #0f766e;
-    }
-
-    .btn-secondary {
-      background: var(--bg-subtle);
-      color: var(--text-main);
-      border-color: var(--border);
-    }
-    .btn-secondary:hover { background: #e2e8f0; }
-
-    select.preset-select {
-      padding: 8px 12px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--bg-subtle);
-      color: var(--text-main);
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    /* Main 3-Column Grid */
-    main {
-      flex: 1;
-      max-width: 1440px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 16px;
-      display: grid;
-      grid-template-columns: 270px 1fr 330px;
-      gap: 16px;
-    }
-
-    @media (max-width: 1100px) {
-      main {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .panel {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .panel-header {
-      padding: 12px 16px;
-      background: var(--bg-subtle);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.85rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-muted);
-    }
-
-    /* Left Panel: Palette */
-    .palette-body {
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      overflow-y: auto;
-    }
-
-    .palette-cat-title {
-      font-size: 0.72rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-
-    .palette-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .palette-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px;
-      border-radius: 12px;
-      color: #fff;
-      font-size: 0.84rem;
-      font-weight: 700;
-      cursor: pointer;
-      border: none;
-      text-align: left;
-      transition: transform 0.1s ease, filter 0.15s ease;
-    }
-    .palette-item:hover { filter: brightness(1.05); transform: translateX(2px); }
-    .palette-item:active { transform: scale(0.97); }
-
-    .cat-event { background: var(--event-bg); color: var(--event-text); box-shadow: 0 3px 0 var(--event-dark); }
-    .cat-motor { background: var(--motor-bg); color: #fff; box-shadow: 0 3px 0 var(--motor-dark); }
-    .cat-hub   { background: var(--hub-bg);   color: #fff; box-shadow: 0 3px 0 var(--hub-dark); }
-    .cat-ctrl  { background: var(--ctrl-bg);  color: #fff; box-shadow: 0 3px 0 var(--ctrl-dark); }
-
-    .palette-plus {
-      background: rgba(255, 255, 255, 0.28);
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 900;
-      font-size: 14px;
-    }
-
-    /* Center Panel: Workspace & Inspector */
-    .workspace-area {
-      flex: 1;
-      min-height: 280px;
-      padding: 24px 20px;
-      background-color: #ffffff;
-      background-image: radial-gradient(#cbd5e1 1.5px, transparent 1.5px);
-      background-size: 22px 22px;
-      display: flex;
-      align-items: center;
-      overflow-x: auto;
-      gap: 12px;
-    }
-
-    .empty-hint {
-      width: 100%;
-      text-align: center;
-      color: #94a3b8;
-      font-weight: 600;
-      font-size: 0.95rem;
-      padding: 40px 16px;
-    }
-
-    /* Horizontal LEGO WeDo Style Block */
-    .code-block {
-      position: relative;
-      min-width: 128px;
-      height: 112px;
-      border-radius: 16px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      flex-shrink: 0;
-      cursor: pointer;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .code-block:not(:last-child)::after {
-      content: "";
-      position: absolute;
-      right: -10px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 11px;
-      height: 24px;
-      background: inherit;
-      border-top-right-radius: 7px;
-      border-bottom-right-radius: 7px;
-      z-index: 2;
-    }
-
-    .code-block.selected {
-      outline: 3px solid #0f172a;
-      outline-offset: 2px;
-    }
-
-    .code-block.running-active {
-      transform: translateY(-6px) scale(1.05);
-      box-shadow: 0 0 0 4px #fef08a, 0 12px 24px rgba(234, 179, 8, 0.45) !important;
-      z-index: 10;
-    }
-
-    .block-top-controls {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-    }
-
-    .mini-btn {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      border: none;
-      background: rgba(0, 0, 0, 0.2);
-      color: inherit;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .mini-btn:hover { background: rgba(0, 0, 0, 0.35); }
-    .mini-btn.del-btn:hover { background: #dc2626; color: #fff; }
-
-    .block-title {
-      font-size: 0.78rem;
-      font-weight: 800;
-      text-align: center;
-      line-height: 1.15;
-    }
-
-    .block-badge {
-      background: rgba(0, 0, 0, 0.18);
-      padding: 3px 9px;
-      border-radius: 8px;
-      font-size: 0.76rem;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-
-    /* Inline Parameter Inspector */
-    .inspector-box {
-      border-top: 1px solid var(--border);
-      background: var(--bg-subtle);
-      padding: 14px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .inspector-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .inspector-controls label {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-
-    .inspector-controls input,
-    .inspector-controls select {
-      padding: 6px 10px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      font-size: 0.85rem;
-      font-weight: 700;
-      background: #fff;
-    }
-
-    /* Right Panel: Smart Hub & Simulator */
-    .hub-body {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      overflow-y: auto;
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 800;
-      background: #fef3c7;
-      color: #92400e;
-    }
-    .status-pill.connected {
-      background: #dcfce7;
-      color: #166534;
-    }
-
-    /* Virtual Hub Card */
-    .virtual-hub {
-      background: linear-gradient(180deg, #f8fafc, #e2e8f0);
-      border: 2px solid #cbd5e1;
-      border-radius: 18px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      transition: transform 0.25s ease;
-    }
-
-    .hub-chassis {
-      width: 100%;
-      background: #ffffff;
-      border: 2px solid #cbd5e1;
-      border-radius: 16px;
-      padding: 12px;
-      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
-    }
-
-    .hub-top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
-    }
-
-    .hub-logo {
-      font-size: 0.7rem;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      color: #64748b;
-    }
-
-    .led-indicator-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.74rem;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-
-    .led-bulb {
-      width: 20px;
-      height: 20px;
-      border-radius: 6px;
-      border: 2px solid #cbd5e1;
-      background: #3b82f6;
-      box-shadow: 0 0 12px #3b82f6;
-      transition: background-color 0.2s, box-shadow 0.2s;
-    }
-
-    .motor-stage {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #f1f5f9;
-      border-radius: 12px;
-      padding: 10px 14px;
-      border: 1px solid #e2e8f0;
-    }
-
-    .gear-ring {
-      width: 62px;
-      height: 62px;
-      border-radius: 50%;
-      background: #e2e8f0;
-      border: 2px solid #94a3b8;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    #virtualGearSvg {
-      width: 48px;
-      height: 48px;
-      will-change: transform;
-    }
-
-    .motor-readout {
-      text-align: right;
-    }
-
-    .motor-readout .rpm {
-      font-size: 1rem;
-      font-weight: 800;
-      color: var(--text-main);
-    }
-
-    .motor-readout .dir {
-      font-size: 0.76rem;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-
-    /* Port Selector Row */
-    .port-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .port-group {
-      display: inline-flex;
-      background: #e2e8f0;
-      padding: 3px;
-      border-radius: 10px;
-      gap: 2px;
-    }
-
-    .port-btn {
-      border: none;
-      background: transparent;
-      padding: 5px 9px;
-      border-radius: 8px;
-      font-size: 0.75rem;
-      font-weight: 800;
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-    .port-btn.active {
-      background: var(--primary);
-      color: #fff;
-    }
-
-    /* Sensor Simulator Card */
-    .sensor-card {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .sensor-card h3 {
-      font-size: 0.78rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
-
-    .tilt-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
-    }
-
-    .tilt-btn {
-      padding: 6px 4px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #fff;
-      font-size: 0.72rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .tilt-btn.active {
-      background: #f59e0b;
-      color: #fff;
-      border-color: #d97706;
-    }
-
-    /* Diagnostic Log */
-    .diag-log {
-      background: #0f172a;
-      color: #e2e8f0;
-      border-radius: 12px;
-      padding: 10px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.72rem;
-      height: 120px;
-      overflow-y: auto;
-      line-height: 1.45;
-    }
-
-    .log-ok { color: #4ade80; }
-    .log-warn { color: #facc15; }
-    .log-err { color: #f87171; }
-    .log-info { color: #38bdf8; }
-
-    /* Toast Notification */
-    #toastBox {
-      position: fixed;
-      bottom: 18px;
-      right: 18px;
-      background: #0f172a;
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 12px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(10px);
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 100;
-    }
-    #toastBox.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LEGO WeDo 2.0 Coding Studio</title>
+    <style>
+        :root {
+            --primary: #ffcc00;
+            --primary-dark: #e6b800;
+            --secondary: #0055bf;
+            --dark: #222;
+            --light: #f4f6f9;
+            --accent: #ff3b30;
+            --green: #34c759;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--light); color: var(--dark); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* Header */
+        header { background: #111; color: white; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+        .logo { font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+        .logo span { color: var(--primary); }
+        .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        
+        button { background: #333; color: white; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: 0.2s; font-size: 0.9rem; }
+        button:hover { background: #444; }
+        button.primary { background: var(--primary); color: #111; }
+        button.primary:hover { background: var(--primary-dark); }
+        button.green { background: var(--green); color: white; }
+        button.green:hover { background: #2ebd50; }
+        button.danger { background: var(--accent); color: white; }
+        button.danger:hover { background: #e0322b; }
+
+        /* Main Workspace Layout */
+        .main-container { display: flex; flex: 1; overflow: hidden; }
+        
+        /* Left: Block Palette */
+        .palette { width: 280px; background: white; border-right: 1px solid #ddd; display: flex; flex-direction: column; overflow-y: auto; padding: 15px; gap: 12px; }
+        .palette h3 { font-size: 0.9rem; text-transform: uppercase; color: #666; margin-bottom: 4px; letter-spacing: 0.5px; }
+        .block-item { padding: 10px 14px; border-radius: 8px; color: white; font-weight: 600; cursor: grab; font-size: 0.9rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1); user-select: none; transition: transform 0.1s; }
+        .block-item:active { cursor: grabbing; transform: scale(0.98); }
+        .block-event { background: #ff9500; }
+        .block-motor { background: #007aff; }
+        .block-sound { background: #af52de; }
+        .block-control { background: #ffcc00; color: #111; }
+
+        /* Center: Workspace */
+        .workspace-area { flex: 1; display: flex; flex-direction: column; background: #eef2f7; position: relative; overflow: hidden; }
+        .workspace-header { padding: 12px 20px; background: white; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; }
+        .workspace-canvas { flex: 1; padding: 25px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; min-height: 100%; }
+        
+        /* Dropped Blocks in Workspace */
+        .ws-block { padding: 12px 18px; border-radius: 8px; color: white; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 12px; box-shadow: 0 3px 6px rgba(0,0,0,0.15); font-size: 0.95rem; position: relative; animation: popIn 0.2s ease-out; }
+        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .ws-block select, .ws-block input { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 4px 8px; border-radius: 4px; font-weight: bold; outline: none; }
+        .ws-block select option { background: #333; color: white; }
+        .ws-block .delete-btn { background: rgba(0,0,0,0.2); border: none; color: white; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.8rem; }
+        .ws-block .delete-btn:hover { background: rgba(0,0,0,0.4); }
+
+        /* Right: Simulator & Hub Panel */
+        .side-panel { width: 340px; background: white; border-left: 1px solid #ddd; display: flex; flex-direction: column; padding: 20px; gap: 20px; overflow-y: auto; }
+        .panel-card { background: #f8f9fa; border: 1px solid #e1e4e8; border-radius: 10px; padding: 15px; display: flex; flex-direction: column; gap: 12px; }
+        .panel-card h4 { font-size: 1rem; color: #333; display: flex; align-items: center; gap: 8px; }
+        
+        /* Virtual Hub & Motor */
+        .hub-sim { display: flex; flex-direction: column; align-items: center; gap: 15px; background: #1a1a1a; padding: 20px; border-radius: 12px; color: white; text-align: center; }
+        .virtual-motor { width: 90px; height: 90px; border: 4px solid #444; border-radius: 50%; display: flex; align-items: center; justify-content: center; position: relative; background: #111; }
+        .motor-gear { width: 65px; height: 65px; border: 4px dashed var(--primary); border-radius: 50%; transition: transform 0.05s linear; }
+        .hub-status { font-size: 0.85rem; padding: 4px 10px; border-radius: 12px; background: #333; color: #aaa; font-weight: 600; }
+        .hub-status.connected { background: rgba(52,199,89,0.2); color: var(--green); border: 1px solid var(--green); }
+        
+        .console-log { background: #111; color: #00ff66; font-family: monospace; font-size: 0.75rem; padding: 10px; border-radius: 6px; height: 100px; overflow-y: auto; text-align: left; }
+    </style>
 </head>
 <body>
 
-  <!-- Header Toolbar -->
-  <header>
-    <div class="brand">
-      <div class="brand-icon">W2</div>
-      <div>
-        <h1>WeDo 2.0 Coding Studio</h1>
-        <p>Visual Block Programming &amp; Smart Hub Controller</p>
-      </div>
+    <header>
+        <div class="logo">LEGO <span>WeDo 2.0 Studio</span></div>
+        <div class="toolbar">
+            <button id="connectBtn" class="primary" onclick="connectHub()">🔗 Connect Hub</button>
+            <button id="spinTestBtn" class="primary" onclick="spinMotorNow()" style="background:#ff9500; color:white;">⚡ Spin Motor Now</button>
+            <button class="green" onclick="runCode()">▶ Run</button>
+            <button class="danger" onclick="stopCode()">⏹ Stop</button>
+            <button onclick="saveHTML()">💾 Save HTML</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Palette -->
+        <div class="palette">
+            <h3>Events</h3>
+            <div class="block-item block-event" draggable="true" ondragstart="drag(event)" data-type="green_flag">🟢 When Green Flag Clicked</div>
+            
+            <h3>Motors</h3>
+            <div class="block-item block-motor" draggable="true" ondragstart="drag(event)" data-type="motor_on">🔵 Motor On Port <select id="p_port"><option value="1">1</option><option value="2">2</option><option value="all">Both</option></select></div>
+            <div class="block-item block-motor" draggable="true" ondragstart="drag(event)" data-type="motor_power">🔵 Motor Power <input type="number" id="p_pow" value="100" min="1" max="100" style="width:50px"> %</div>
+            <div class="block-item block-motor" draggable="true" ondragstart="drag(event)" data-type="motor_off">🔵 Motor Off</div>
+
+            <h3>Sound & Light</h3>
+            <div class="block-item block-sound" draggable="true" ondragstart="drag(event)" data-type="play_sound">🟣 Play Note <select id="p_note"><option value="60">C4</option><option value="62">D4</option><option value="64">E4</option><option value="67">G4</option></select></div>
+
+            <h3>Control</h3>
+            <div class="block-item block-control" draggable="true" ondragstart="drag(event)" data-type="wait">🟡 Wait <input type="number" id="p_wait" value="1" min="0.1" max="10" step="0.1" style="width:50px"> secs</div>
+        </div>
+
+        <!-- Workspace -->
+        <div class="workspace-area">
+            <div class="workspace-header">
+                <strong>Project Workspace</strong>
+                <span style="font-size: 0.85rem; color: #666;">Drag blocks here or click palette to add</span>
+                <button onclick="clearWorkspace()" style="background:#ddd; color:#333; padding:4px 10px; font-size:0.8rem;">Clear All</button>
+            </div>
+            <div class="workspace-canvas" id="canvas" ondragover="allowDrop(event)" ondrop="drop(event)">
+                <!-- Default starting block -->
+                <div class="ws-block" style="background:#ff9500;" data-type="green_flag">
+                    <span>🟢 When Green Flag Clicked</span>
+                    <button class="delete-btn" onclick="this.parentElement.remove()">×</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Side Panel -->
+        <div class="side-panel">
+            <div class="panel-card">
+                <h4>🤖 Virtual Hub & Motor</h4>
+                <div class="hub-sim">
+                    <div id="hubStatus" class="hub-status">Simulation Mode Active</div>
+                    <div class="virtual-motor">
+                        <div id="motorGear" class="motor-gear"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <h4>📋 Connection & Live Log</h4>
+                <div id="consoleLog" class="console-log">Ready. Click Connect Hub or run code.</div>
+            </div>
+        </div>
     </div>
 
-    <div class="toolbar-group">
-      <button id="btnRun" class="btn btn-run" type="button">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M4 21V4h9l.4 2H20v10h-7l-.4-2H6v7H4z"/></svg>
-        <span>Run</span>
-      </button>
+    <script>
+        let bleDevice = null;
+        let bleServer = null;
+        let motorCharacteristic = null;
+        let isRunning = false;
+        let gearAngle = 0;
+        let animId = null;
 
-      <button id="btnStop" class="btn btn-stop" type="button">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M7.86 2h8.28L22 7.86v8.28L16.14 22H7.86L2 16.14V7.86L7.86 2z"/></svg>
-        <span>Stop</span>
-      </button>
-
-      <button id="btnConnect" class="btn btn-ble" type="button">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>
-        <span id="connectBtnLabel">Connect Hub</span>
-      </button>
-
-      <button id="btnScanAll" class="btn btn-secondary" type="button" title="Scan all nearby Bluetooth devices">
-        Scan All
-      </button>
-
-      <button id="btnSaveHtml" class="btn btn-secondary" type="button" title="Download standalone HTML file to open in Chrome/Edge">
-        Save HTML
-      </button>
-
-      <select id="presetSelect" class="preset-select" aria-label="Load Preset Program">
-        <option value="spin_flash">Preset: Spin &amp; Flash</option>
-        <option value="proximity_alarm">Preset: Proximity Alarm</option>
-        <option value="police_siren">Preset: Police Siren</option>
-        <option value="clear">Clear Workspace</option>
-      </select>
-    </div>
-  </header>
-
-  <!-- Main 3-Column Studio Layout -->
-  <main>
-    <!-- Left Panel: Block Palette -->
-    <section class="panel">
-      <div class="panel-header">
-        <span>Block Palette</span>
-        <span style="font-size: 0.7rem; font-weight: 700;">Click to Add</span>
-      </div>
-      <div class="palette-body" id="paletteContainer"></div>
-    </section>
-
-    <!-- Center Panel: Program Workspace -->
-    <section class="panel">
-      <div class="panel-header">
-        <span>Program Chain (Left &rarr; Right)</span>
-        <span id="runStateBadge" style="color: #0284c7;">Ready</span>
-      </div>
-
-      <div id="workspaceCanvas" class="workspace-area"></div>
-
-      <!-- Selected Block Parameter Inspector -->
-      <div class="inspector-box" id="inspectorPanel">
-        <div style="font-size: 0.84rem; font-weight: 700; color: #475569;" id="inspectorTitle">
-          Click any block above to edit its settings
-        </div>
-        <div class="inspector-controls" id="inspectorControls"></div>
-      </div>
-    </section>
-
-    <!-- Right Panel: Smart Hub & Simulator -->
-    <aside class="panel">
-      <div class="panel-header">
-        <span>Smart Hub &amp; Simulator</span>
-        <span id="hubStatusPill" class="status-pill">Simulation Mode</span>
-      </div>
-
-      <div class="hub-body">
-        <!-- Virtual Smart Hub Visualizer -->
-        <div class="virtual-hub" id="virtualHubCard">
-          <div class="hub-chassis">
-            <div class="hub-top-row">
-              <span class="hub-logo">LEGO WEDO 2.0 HUB</span>
-              <div class="led-indicator-wrap">
-                <span id="ledColorName">Blue</span>
-                <div id="hubLedBulb" class="led-bulb"></div>
-              </div>
-            </div>
-
-            <div class="motor-stage">
-              <div class="gear-ring">
-                <svg id="virtualGearSvg" viewBox="0 0 24 24" fill="#334155">
-                  <path d="M12 15.5A3.5 3.5 0 0 1 8.5 12 3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5 3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97 0-.33-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.22l-2.49 1c-.52-.39-1.06-.73-1.69-.98l-.37-2.65A.506.506 0 0 0 14 2h-4c-.25 0-.46.18-.5.42l-.37 2.65c-.63.25-1.17.59-1.69.98l-2.49-1c-.22-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 11c-.04.34-.07.67-.07 1 0 .33.03.65.07.97l-2.11 1.66c-.19.15-.25.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.06.74 1.69.99l.37 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.37-2.65c.63-.26 1.17-.59 1.69-.99l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.66Z"/>
-                </svg>
-              </div>
-
-              <div class="motor-readout">
-                <div class="rpm" id="motorRpmText">0 RPM</div>
-                <div class="dir" id="motorDetailText">Power 0/10 &bull; Stopped</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Motor Port Selector & Pulse Test -->
-          <div class="port-row" style="width: 100%;">
-            <div class="port-group" id="portSelectorGroup">
-              <button type="button" class="port-btn active" data-port="auto">Auto</button>
-              <button type="button" class="port-btn" data-port="1">Port 1</button>
-              <button type="button" class="port-btn" data-port="2">Port 2</button>
-              <button type="button" class="port-btn" data-port="both">Both</button>
-            </div>
-            <button type="button" id="btnTestPulse" class="btn btn-secondary" style="padding: 6px 10px; font-size: 0.76rem;">
-              Test Motor Pulse
-            </button>
-          </div>
-        </div>
-
-        <!-- Interactive Sensor Simulator Controls -->
-        <div class="sensor-card">
-          <h3>Interactive Sensor Controls</h3>
-
-          <div>
-            <div style="display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px;">
-              <span>Motion Distance</span>
-              <span id="motionDistanceLabel" style="color: #2563eb;">10 (Far)</span>
-            </div>
-            <input type="range" id="motionSlider" min="0" max="10" value="10" style="width: 100%; cursor: pointer;" />
-          </div>
-
-          <div>
-            <div style="display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; margin-bottom: 6px;">
-              <span>Tilt Orientation</span>
-              <span id="tiltStateLabel" style="color: #d97706;">Flat</span>
-            </div>
-            <div class="tilt-grid" id="tiltButtonGrid">
-              <button type="button" class="tilt-btn active" data-tilt="flat">Flat</button>
-              <button type="button" class="tilt-btn" data-tilt="left">Left</button>
-              <button type="button" class="tilt-btn" data-tilt="right">Right</button>
-              <button type="button" class="tilt-btn" data-tilt="up">Up</button>
-              <button type="button" class="tilt-btn" data-tilt="down">Down</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step-by-Step Bluetooth Diagnostic Log -->
-        <div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <span style="font-size: 0.74rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">Bluetooth &amp; Execution Log</span>
-            <button type="button" id="btnClearLog" style="border: none; background: none; font-size: 0.72rem; font-weight: 700; color: #2563eb; cursor: pointer;">Clear</button>
-          </div>
-          <div id="diagLog" class="diag-log"></div>
-        </div>
-      </div>
-    </aside>
-  </main>
-
-  <div id="toastBox" role="status" aria-live="polite"></div>
-
-  <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const WEDO_HUB_SERVICE = "00001523-1212-efde-1523-785feabcd123";
-      const WEDO_IO_SERVICE  = "00004f0e-1212-efde-1523-785feabcd123";
-      const WEDO_BAT_SERVICE = "0000180f-0000-1000-8000-00805f9b34fb";
-      const CHAR_ATTACHED_IO = "00001527-1212-efde-1523-785feabcd123";
-      const CHAR_OUTPUT_CMD  = "00001565-1212-efde-1523-785feabcd123";
-
-      const LED_COLORS = [
-        { id: 0,  name: "Off",    hex: "#334155" },
-        { id: 1,  name: "Pink",   hex: "#f472b6" },
-        { id: 2,  name: "Purple", hex: "#a855f7" },
-        { id: 3,  name: "Blue",   hex: "#3b82f6" },
-        { id: 4,  name: "Cyan",   hex: "#06b6d4" },
-        { id: 5,  name: "Teal",   hex: "#14b8a6" },
-        { id: 6,  name: "Green",  hex: "#22c55e" },
-        { id: 7,  name: "Yellow", hex: "#eab308" },
-        { id: 8,  name: "Orange", hex: "#f97316" },
-        { id: 9,  name: "Red",    hex: "#ef4444" },
-        { id: 10, name: "White",  hex: "#f8fafc" }
-      ];
-
-      const SOUND_NOTES = [
-        { id: "C4", label: "C4 (262 Hz)", freq: 262 },
-        { id: "D4", label: "D4 (294 Hz)", freq: 294 },
-        { id: "E4", label: "E4 (330 Hz)", freq: 330 },
-        { id: "F4", label: "F4 (349 Hz)", freq: 349 },
-        { id: "G4", label: "G4 (392 Hz)", freq: 392 },
-        { id: "A4", label: "A4 (440 Hz)", freq: 440 },
-        { id: "B4", label: "B4 (494 Hz)", freq: 494 },
-        { id: "C5", label: "C5 (523 Hz)", freq: 523 }
-      ];
-
-      const BLOCK_CATALOG = [
-        { type: "event_run",    cat: "event", label: "When Run Clicked",        defaults: {} },
-        { type: "event_motion", cat: "event", label: "When Motion < Distance",  defaults: { distance: 5 } },
-        { type: "event_tilt",   cat: "event", label: "When Tilted",             defaults: { tilt: "left" } },
-        { type: "motor_power",  cat: "motor", label: "Motor Power (1-10)",      defaults: { power: 8 } },
-        { type: "motor_dir",    cat: "motor", label: "Motor Direction",         defaults: { dir: "cw" } },
-        { type: "motor_for",    cat: "motor", label: "Motor On For (Seconds)",  defaults: { seconds: 2 } },
-        { type: "motor_stop",   cat: "motor", label: "Motor Stop",              defaults: {} },
-        { type: "hub_led",      cat: "hub",   label: "Hub Light Color",         defaults: { colorId: 6 } },
-        { type: "hub_sound",    cat: "hub",   label: "Play Sound Note",         defaults: { note: "C5", duration: 0.4 } },
-        { type: "ctrl_wait",    cat: "ctrl",  label: "Wait (Seconds)",          defaults: { seconds: 1 } },
-        { type: "ctrl_repeat",  cat: "ctrl",  label: "Repeat Loop (Count)",     defaults: { count: 3 } }
-      ];
-
-      const state = {
-        blocks: [],
-        selectedBlockId: null,
-        activeBlockId: null,
-        isRunning: false,
-        runId: 0,
-        motorRunning: false,
-        motorPower: 8,
-        motorDirection: "cw",
-        targetPort: "auto",
-        detectedMotorPorts: [],
-        gearAngleDeg: 0,
-        ledColorId: 3,
-        motionDistance: 10,
-        tiltState: "flat",
-        bleDevice: null,
-        bleServer: null,
-        outputChar: null,
-        writeQueue: Promise.resolve(),
-        audioCtx: null
-      };
-
-      const el = {
-        btnRun: document.getElementById("btnRun"),
-        btnStop: document.getElementById("btnStop"),
-        btnConnect: document.getElementById("btnConnect"),
-        connectBtnLabel: document.getElementById("connectBtnLabel"),
-        btnScanAll: document.getElementById("btnScanAll"),
-        btnSaveHtml: document.getElementById("btnSaveHtml"),
-        presetSelect: document.getElementById("presetSelect"),
-        paletteContainer: document.getElementById("paletteContainer"),
-        workspaceCanvas: document.getElementById("workspaceCanvas"),
-        runStateBadge: document.getElementById("runStateBadge"),
-        inspectorTitle: document.getElementById("inspectorTitle"),
-        inspectorControls: document.getElementById("inspectorControls"),
-        hubStatusPill: document.getElementById("hubStatusPill"),
-        virtualHubCard: document.getElementById("virtualHubCard"),
-        ledColorName: document.getElementById("ledColorName"),
-        hubLedBulb: document.getElementById("hubLedBulb"),
-        virtualGearSvg: document.getElementById("virtualGearSvg"),
-        motorRpmText: document.getElementById("motorRpmText"),
-        motorDetailText: document.getElementById("motorDetailText"),
-        portSelectorGroup: document.getElementById("portSelectorGroup"),
-        btnTestPulse: document.getElementById("btnTestPulse"),
-        motionSlider: document.getElementById("motionSlider"),
-        motionDistanceLabel: document.getElementById("motionDistanceLabel"),
-        tiltButtonGrid: document.getElementById("tiltButtonGrid"),
-        tiltStateLabel: document.getElementById("tiltStateLabel"),
-        diagLog: document.getElementById("diagLog"),
-        btnClearLog: document.getElementById("btnClearLog"),
-        toastBox: document.getElementById("toastBox")
-      };
-
-      function log(msg, level = "info") {
-        const line = document.createElement("div");
-        line.className = `log-${level}`;
-        const ts = new Date().toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        line.textContent = `[${ts}] ${msg}`;
-        el.diagLog.appendChild(line);
-        el.diagLog.scrollTop = el.diagLog.scrollHeight;
-      }
-
-      let toastTimer = null;
-      function showToast(msg) {
-        el.toastBox.textContent = msg;
-        el.toastBox.classList.add("show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.toastBox.classList.remove("show"), 2600);
-      }
-
-      function playPiezoTone(freqHz, durationSec) {
-        try {
-          if (!state.audioCtx) {
-            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-            if (AudioContextClass) state.audioCtx = new AudioContextClass();
-          }
-          if (!state.audioCtx) return;
-          if (state.audioCtx.state === "suspended") {
-            state.audioCtx.resume();
-          }
-          const now = state.audioCtx.currentTime;
-          const osc = state.audioCtx.createOscillator();
-          const gain = state.audioCtx.createGain();
-          osc.type = "square";
-          osc.frequency.setValueAtTime(freqHz, now);
-
-          gain.gain.setValueAtTime(0.08, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.08, durationSec));
-
-          osc.connect(gain);
-          gain.connect(state.audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + Math.max(0.08, durationSec));
-        } catch (err) {}
-      }
-
-      function updateBleConnectionUI(isConnected, deviceName = "") {
-        if (isConnected) {
-          el.btnConnect.classList.add("connected");
-          el.connectBtnLabel.textContent = "Disconnect";
-          el.hubStatusPill.textContent = deviceName || "Hub Connected";
-          el.hubStatusPill.classList.add("connected");
-        } else {
-          el.btnConnect.classList.remove("connected");
-          el.connectBtnLabel.textContent = "Connect Hub";
-          el.hubStatusPill.textContent = "Simulation Mode";
-          el.hubStatusPill.classList.remove("connected");
-        }
-      }
-
-      async function connectWeDoHub(scanAll = false) {
-        if (state.bleDevice && state.bleDevice.gatt && state.bleDevice.gatt.connected) {
-          state.bleDevice.gatt.disconnect();
-          return;
+        function log(msg) {
+            const c = document.getElementById('consoleLog');
+            c.innerHTML += `<div>> ${msg}</div>`;
+            c.scrollTop = c.scrollHeight;
         }
 
-        if (!navigator.bluetooth) {
-          log("Web Bluetooth API not supported in this browser. Use Chrome or Edge.", "err");
-          showToast("Web Bluetooth unavailable — using Simulation Mode.");
-          return;
+        // Drag and Drop
+        function allowDrop(ev) { ev.preventDefault(); }
+        function drag(ev) { ev.dataTransfer.setData("text", ev.target.dataset.type); }
+        function drop(ev) {
+            ev.preventDefault();
+            const type = ev.dataTransfer.getData("text");
+            addBlockToWorkspace(type);
         }
 
-        const optionalServices = [WEDO_HUB_SERVICE, WEDO_IO_SERVICE, WEDO_BAT_SERVICE];
+        function addBlockToWorkspace(type, customVal = null) {
+            const canvas = document.getElementById('canvas');
+            const div = document.createElement('div');
+            div.className = 'ws-block';
+            div.dataset.type = type;
 
-        try {
-          log(scanAll ? "Scanning ALL Bluetooth devices..." : "Scanning for WeDo 2.0 Smart Hub...", "info");
-          const options = scanAll
-            ? { acceptAllDevices: true, optionalServices }
-            : { filters: [{ services: [WEDO_HUB_SERVICE] }], optionalServices };
-
-          const device = await navigator.bluetooth.requestDevice(options);
-          state.bleDevice = device;
-          device.addEventListener("gattserverdisconnected", () => {
-            state.outputChar = null;
-            state.detectedMotorPorts = [];
-            updateBleConnectionUI(false);
-            log("Smart Hub disconnected.", "warn");
-            showToast("Smart Hub disconnected.");
-          });
-
-          log(`Connecting GATT to "${device.name || "Smart Hub"}"...`, "info");
-          const server = await device.gatt.connect();
-          state.bleServer = server;
-
-          const ioService = await server.getPrimaryService(WEDO_IO_SERVICE);
-          state.outputChar = await ioService.getCharacteristic(CHAR_OUTPUT_CMD);
-          log("Output Command characteristic (0x1565) ready.", "ok");
-
-          try {
-            const hubService = await server.getPrimaryService(WEDO_HUB_SERVICE);
-            const attachedChar = await hubService.getCharacteristic(CHAR_ATTACHED_IO);
-            await attachedChar.startNotifications();
-            attachedChar.addEventListener("characteristicvaluechanged", (ev) => {
-              const dv = ev.target.value;
-              if (dv.byteLength >= 4) {
-                const port = dv.getUint8(0);
-                const eventType = dv.getUint8(1);
-                const ioType = dv.getUint8(3);
-                if ((port === 1 || port === 2) && eventType === 1 && ioType === 1) {
-                  if (!state.detectedMotorPorts.includes(port)) state.detectedMotorPorts.push(port);
-                  log(`Motor detected on Port ${port}`, "ok");
-                } else if ((port === 1 || port === 2) && eventType === 0) {
-                  state.detectedMotorPorts = state.detectedMotorPorts.filter(p => p !== port);
-                  log(`Port ${port} detached`, "warn");
-                }
-              }
-            });
-            log("Subscribed to port auto-detection.", "info");
-          } catch (subErr) {
-            log("Port auto-detect skipped (manual Port 1/2 ready).", "warn");
-          }
-
-          updateBleConnectionUI(true, device.name || "WeDo 2.0 Hub");
-          log("Connected to WeDo 2.0 Smart Hub!", "ok");
-          showToast("Connected to WeDo 2.0 Hub!");
-          await setHubLed(6);
-        } catch (err) {
-          updateBleConnectionUI(false);
-          const msg = err && err.message ? err.message : String(err);
-          if (msg.toLowerCase().includes("permissions policy") || (err && err.name === "SecurityError")) {
-            log("Bluetooth blocked by iframe policy. Click 'Save HTML' and open the file directly in Chrome/Edge!", "err");
-            showToast("Blocked in preview frame — click 'Save HTML' to run locally!");
-          } else if (err && err.name === "NotFoundError") {
-            log("Device chooser closed without selecting a hub.", "warn");
-          } else {
-            log(`Connection error: ${msg}`, "err");
-            showToast("Could not connect to Hub.");
-          }
+            if (type === 'green_flag') {
+                div.style.background = '#ff9500';
+                div.innerHTML = `<span>🟢 When Green Flag Clicked</span><button class="delete-btn" onclick="this.parentElement.remove()">×</button>`;
+            } else if (type === 'motor_on') {
+                div.style.background = '#007aff';
+                div.innerHTML = `<span>🔵 Motor On Port <select class="sel-port"><option value="1">1</option><option value="2">2</option><option value="all">Both</option></select></span><button class="delete-btn" onclick="this.parentElement.remove()">×</button>`;
+            } else if (type === 'motor_power') {
+                div.style.background = '#007aff';
+                div.innerHTML = `<span>🔵 Motor Power <input type="number" class="inp-pow" value="${customVal || 100}" min="1" max="100" style="width:50px"> %</span><button class="delete-btn" onclick="this.parentElement.remove()">×</button>`;
+            } else if (type === 'motor_off') {
+                div.style.background = '#007aff';
+                div.innerHTML = `<span>🔵 Motor Off</span><button class="delete-btn" onclick="this.parentElement.remove()">×</button>`;
+            } else if (type === 'play_sound') {
+                div.style.background = '#af52de';
+                div.innerHTML = `<span>🟣 Play Note <select class="sel-note"><option value="60">C4</option><option value="62">D4</option><option value="64">E4</option><option value="67">G4</option></select></span><button class="delete-btn" onclick="this.parentElement.remove()">×</button>`;
+            } else if (type === 'wait') {
+                div.style.background = '#ffcc00';
+                div.style.color = '#111';
+                div.innerHTML = `<span>🟡 Wait <input type="number" class="inp-wait" value="${customVal || 1}" min="0.1" max="10" step="0.1" style="width:50px"> secs</span><button class="delete-btn" onclick="this.parentElement.remove()">×</button>`;
+            }
+            canvas.appendChild(div);
         }
-      }
 
-      function sendBleBytes(bytes, desc) {
-        const hex = bytes.map(b => "0x" + b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
-        log(`TX [${desc}]: ${hex}`, "info");
+        function clearWorkspace() {
+            document.getElementById('canvas').innerHTML = `
+                <div class="ws-block" style="background:#ff9500;" data-type="green_flag">
+                    <span>🟢 When Green Flag Clicked</span>
+                    <button class="delete-btn" onclick="this.parentElement.remove()">×</button>
+                </div>`;
+        }
 
-        if (state.outputChar && state.bleDevice && state.bleDevice.gatt && state.bleDevice.gatt.connected) {
-          state.writeQueue = state.writeQueue.then(async () => {
+        // Web Bluetooth Connection
+        async function connectHub() {
             try {
-              const payload = new Uint8Array(bytes);
-              if (state.outputChar.properties && state.outputChar.properties.writeWithoutResponse) {
-                await state.outputChar.writeValueWithoutResponse(payload);
-              } else {
-                await state.outputChar.writeValue(payload);
-              }
-            } catch (writeErr) {
-              log(`BLE Write failed: ${writeErr.message}`, "err");
+                log("Scanning for LEGO WeDo 2.0 Hub...");
+                bleDevice = await navigator.bluetooth.requestDevice({
+                    filters: [{ namePrefix: 'LPF2 Smart Hub' }, { namePrefix: 'LEGO' }],
+                    optionalServices: ['00001523-1212-efde-1523-785feabcd123', '00004f0e-1212-efde-1523-785feabcd123']
+                });
+
+                bleServer = await bleDevice.gatt.connect();
+                log("Connected to GATT Server.");
+                
+                const service = await bleServer.getPrimaryService('00001523-1212-efde-1523-785feabcd123');
+                motorCharacteristic = await service.getCharacteristic('00001525-1212-efde-1523-785feabcd123');
+
+                document.getElementById('hubStatus').innerText = "Hub Connected!";
+                document.getElementById('hubStatus').className = "hub-status connected";
+                log("WeDo 2.0 Motor Characteristic acquired successfully!");
+            } catch (err) {
+                log("Bluetooth Error: " + err);
+                alert("Could not connect to hub. Make sure Bluetooth is enabled and you are using Chrome/Edge over HTTPS.");
             }
-          });
-        }
-      }
-
-      function getActiveMotorPorts() {
-        if (state.targetPort === "1") return [1];
-        if (state.targetPort === "2") return [2];
-        if (state.targetPort === "both") return [1, 2];
-        return state.detectedMotorPorts.length > 0 ? [...state.detectedMotorPorts] : [1];
-      }
-
-      function applyMotorHardwareAndUI() {
-        const ports = getActiveMotorPorts();
-        if (!state.motorRunning || state.motorPower <= 0) {
-          sendBleBytes([0x01, 0x01, 0x01, 0x00], "Motor Stop Port 1");
-          sendBleBytes([0x02, 0x01, 0x01, 0x00], "Motor Stop Port 2");
-          el.motorRpmText.textContent = "0 RPM";
-          el.motorDetailText.textContent = `Power ${state.motorPower}/10 • Stopped`;
-          return;
         }
 
-        const pwr = Math.max(1, Math.min(10, Math.round(state.motorPower)));
-        const pwm = pwr * 10;
-        const byteVal = state.motorDirection === "ccw" ? ((256 - pwm) & 0xFF) : (pwm & 0xFF);
-        const dirText = state.motorDirection === "cw" ? "CW ↻" : "CCW ↺";
+        // Direct Motor Test Button
+        async function spinMotorNow() {
+            log("Spinning motor test (Port 1, 100% power)...");
+            spinVirtualMotor(100);
+            playTone(440, 0.5);
 
-        ports.forEach(port => {
-          sendBleBytes([port, 0x01, 0x01, byteVal], `Motor P${port} Lv.${pwr} ${dirText}`);
-        });
-
-        const rpm = pwr * 24;
-        el.motorRpmText.textContent = `${rpm} RPM`;
-        el.motorDetailText.textContent = `Power ${pwr}/10 • ${dirText}`;
-      }
-
-      function stopAllMotors() {
-        state.motorRunning = false;
-        applyMotorHardwareAndUI();
-      }
-
-      async function setHubLed(colorId) {
-        state.ledColorId = colorId;
-        const c = LED_COLORS.find(item => item.id === colorId) || LED_COLORS[3];
-        sendBleBytes([0x06, 0x04, 0x01, c.id], `Hub LED ${c.name}`);
-        el.ledColorName.textContent = c.name;
-        el.hubLedBulb.style.backgroundColor = c.hex;
-        el.hubLedBulb.style.boxShadow = c.id === 0 ? "none" : `0 0 14px ${c.hex}`;
-      }
-
-      function playHubSound(noteId, durationSec) {
-        const noteObj = SOUND_NOTES.find(n => n.id === noteId) || SOUND_NOTES[7];
-        const ms = Math.max(80, Math.round(durationSec * 1000));
-        const fL = noteObj.freq & 0xFF;
-        const fH = (noteObj.freq >> 8) & 0xFF;
-        const dL = ms & 0xFF;
-        const dH = (ms >> 8) & 0xFF;
-        sendBleBytes([0x05, 0x02, 0x04, fL, fH, dL, dH], `Sound ${noteObj.id}`);
-        playPiezoTone(noteObj.freq, durationSec);
-      }
-
-      let lastFrameTime = null;
-      function animateVirtualGear(now) {
-        if (lastFrameTime !== null) {
-          const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
-          if (state.motorRunning && state.motorPower > 0) {
-            const sign = state.motorDirection === "ccw" ? -1 : 1;
-            const degPerSec = state.motorPower * 42 * sign;
-            state.gearAngleDeg = (state.gearAngleDeg + degPerSec * dt) % 360;
-            el.virtualGearSvg.style.transform = `rotate(${state.gearAngleDeg.toFixed(1)}deg)`;
-          }
-        }
-        lastFrameTime = now;
-        requestAnimationFrame(animateVirtualGear);
-      }
-      requestAnimationFrame(animateVirtualGear);
-
-      function makeId() {
-        return "b_" + Math.random().toString(36).slice(2, 9);
-      }
-
-      function getBlockSummary(block) {
-        const p = block.params;
-        switch (block.type) {
-          case "event_run":    return "Green Flag";
-          case "event_motion": return `Dist < ${p.distance}`;
-          case "event_tilt":   return `Tilt: ${p.tilt.toUpperCase()}`;
-          case "motor_power":  return `Power ${p.power}/10`;
-          case "motor_dir":    return p.dir === "cw" ? "CW ↻" : "CCW ↺";
-          case "motor_for":    return `${p.seconds} sec`;
-          case "motor_stop":   return "Stop";
-          case "hub_led": {
-            const c = LED_COLORS.find(x => x.id === p.colorId) || LED_COLORS[6];
-            return c.name;
-          }
-          case "hub_sound":    return `${p.note} (${p.duration}s)`;
-          case "ctrl_wait":    return `${p.seconds} sec`;
-          case "ctrl_repeat":  return `${p.count} times`;
-          default:             return "";
-        }
-      }
-
-      function renderPalette() {
-        const categories = [
-          { key: "event", title: "Events" },
-          { key: "motor", title: "Motors" },
-          { key: "hub",   title: "Display & Sound" },
-          { key: "ctrl",  title: "Control" }
-        ];
-
-        el.paletteContainer.innerHTML = "";
-        categories.forEach(cat => {
-          const group = document.createElement("div");
-          const heading = document.createElement("div");
-          heading.className = "palette-cat-title";
-          heading.textContent = cat.title;
-          group.appendChild(heading);
-
-          const list = document.createElement("div");
-          list.className = "palette-list";
-
-          BLOCK_CATALOG.filter(b => b.cat === cat.key).forEach(tpl => {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = `palette-item cat-${tpl.cat}`;
-            btn.innerHTML = `<span>${tpl.label}</span><span class="palette-plus">+</span>`;
-            btn.addEventListener("click", () => {
-              const newBlock = {
-                id: makeId(),
-                type: tpl.type,
-                cat: tpl.cat,
-                label: tpl.label,
-                params: JSON.parse(JSON.stringify(tpl.defaults))
-              };
-              state.blocks.push(newBlock);
-              state.selectedBlockId = newBlock.id;
-              renderWorkspace();
-              renderInspector();
-            });
-            list.appendChild(btn);
-          });
-
-          group.appendChild(list);
-          el.paletteContainer.appendChild(group);
-        });
-      }
-
-      function renderWorkspace() {
-        el.workspaceCanvas.innerHTML = "";
-        if (state.blocks.length === 0) {
-          el.workspaceCanvas.innerHTML = `<div class="empty-hint">Click any block on the left palette to build your WeDo 2.0 program!</div>`;
-          return;
-        }
-
-        state.blocks.forEach((block, idx) => {
-          const card = document.createElement("div");
-          card.className = `code-block cat-${block.cat}`;
-          if (state.selectedBlockId === block.id) card.classList.add("selected");
-          if (state.activeBlockId === block.id) card.classList.add("running-active");
-
-          const topBar = document.createElement("div");
-          topBar.className = "block-top-controls";
-
-          const leftBtn = document.createElement("button");
-          leftBtn.type = "button";
-          leftBtn.className = "mini-btn";
-          leftBtn.title = "Move Left";
-          leftBtn.textContent = "◀";
-          leftBtn.disabled = idx === 0;
-          leftBtn.style.opacity = idx === 0 ? "0.35" : "1";
-          leftBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            if (idx > 0) {
-              const temp = state.blocks[idx - 1];
-              state.blocks[idx - 1] = state.blocks[idx];
-              state.blocks[idx] = temp;
-              renderWorkspace();
-            }
-          });
-
-          const rightBtn = document.createElement("button");
-          rightBtn.type = "button";
-          rightBtn.className = "mini-btn";
-          rightBtn.title = "Move Right";
-          rightBtn.textContent = "▶";
-          rightBtn.disabled = idx === state.blocks.length - 1;
-          rightBtn.style.opacity = idx === state.blocks.length - 1 ? "0.35" : "1";
-          rightBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            if (idx < state.blocks.length - 1) {
-              const temp = state.blocks[idx + 1];
-              state.blocks[idx + 1] = state.blocks[idx];
-              state.blocks[idx] = temp;
-              renderWorkspace();
-            }
-          });
-
-          const delBtn = document.createElement("button");
-          delBtn.type = "button";
-          delBtn.className = "mini-btn del-btn";
-          delBtn.title = "Delete Block";
-          delBtn.textContent = "×";
-          delBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            state.blocks.splice(idx, 1);
-            if (state.selectedBlockId === block.id) state.selectedBlockId = null;
-            renderWorkspace();
-            renderInspector();
-          });
-
-          topBar.appendChild(leftBtn);
-          topBar.appendChild(rightBtn);
-          topBar.appendChild(delBtn);
-
-          const title = document.createElement("div");
-          title.className = "block-title";
-          title.textContent = block.label;
-
-          const badge = document.createElement("div");
-          badge.className = "block-badge";
-          badge.textContent = getBlockSummary(block);
-
-          card.appendChild(topBar);
-          card.appendChild(title);
-          card.appendChild(badge);
-
-          card.addEventListener("click", () => {
-            state.selectedBlockId = block.id;
-            renderWorkspace();
-            renderInspector();
-          });
-
-          el.workspaceCanvas.appendChild(card);
-        });
-      }
-
-      function renderInspector() {
-        const block = state.blocks.find(b => b.id === state.selectedBlockId);
-        el.inspectorControls.innerHTML = "";
-
-        if (!block) {
-          el.inspectorTitle.textContent = "Click any block above to edit its settings";
-          return;
-        }
-
-        el.inspectorTitle.textContent = `Editing: ${block.label}`;
-        const p = block.params;
-
-        if (block.type === "event_run" || block.type === "motor_stop") {
-          const note = document.createElement("span");
-          note.style.fontSize = "0.82rem";
-          note.style.color = "#64748b";
-          note.textContent = "No extra parameters needed for this block.";
-          el.inspectorControls.appendChild(note);
-          return;
-        }
-
-        if (block.type === "event_motion") {
-          el.inspectorControls.innerHTML = `
-            <label for="inpMotionDist">Trigger when Distance &lt;</label>
-            <input id="inpMotionDist" type="number" min="1" max="10" value="${p.distance}" />
-          `;
-          document.getElementById("inpMotionDist").addEventListener("input", (e) => {
-            p.distance = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 5));
-            renderWorkspace();
-          });
-        } else if (block.type === "event_tilt") {
-          el.inspectorControls.innerHTML = `
-            <label for="inpTiltDir">Tilt Direction:</label>
-            <select id="inpTiltDir">
-              <option value="left" ${p.tilt === "left" ? "selected" : ""}>Left</option>
-              <option value="right" ${p.tilt === "right" ? "selected" : ""}>Right</option>
-              <option value="up" ${p.tilt === "up" ? "selected" : ""}>Up</option>
-              <option value="down" ${p.tilt === "down" ? "selected" : ""}>Down</option>
-              <option value="flat" ${p.tilt === "flat" ? "selected" : ""}>Flat</option>
-            </select>
-          `;
-          document.getElementById("inpTiltDir").addEventListener("change", (e) => {
-            p.tilt = e.target.value;
-            renderWorkspace();
-          });
-        } else if (block.type === "motor_power") {
-          el.inspectorControls.innerHTML = `
-            <label for="inpMotorPwr">Power (1–10):</label>
-            <input id="inpMotorPwr" type="range" min="1" max="10" value="${p.power}" />
-            <span id="lblMotorPwr" style="font-weight:800; font-size:0.85rem;">${p.power}/10</span>
-          `;
-          document.getElementById("inpMotorPwr").addEventListener("input", (e) => {
-            p.power = parseInt(e.target.value, 10);
-            document.getElementById("lblMotorPwr").textContent = `${p.power}/10`;
-            renderWorkspace();
-          });
-        } else if (block.type === "motor_dir") {
-          el.inspectorControls.innerHTML = `
-            <label for="inpMotorDir">Direction:</label>
-            <select id="inpMotorDir">
-              <option value="cw" ${p.dir === "cw" ? "selected" : ""}>Clockwise (CW ↻)</option>
-              <option value="ccw" ${p.dir === "ccw" ? "selected" : ""}>Counter-Clockwise (CCW ↺)</option>
-            </select>
-          `;
-          document.getElementById("inpMotorDir").addEventListener("change", (e) => {
-            p.dir = e.target.value;
-            renderWorkspace();
-          });
-        } else if (block.type === "motor_for" || block.type === "ctrl_wait") {
-          el.inspectorControls.innerHTML = `
-            <label for="inpSeconds">Seconds:</label>
-            <input id="inpSeconds" type="number" min="0.1" max="30" step="0.1" value="${p.seconds}" />
-          `;
-          document.getElementById("inpSeconds").addEventListener("input", (e) => {
-            p.seconds = Math.max(0.1, parseFloat(e.target.value) || 1);
-            renderWorkspace();
-          });
-        } else if (block.type === "hub_led") {
-          const opts = LED_COLORS.map(c => `<option value="${c.id}" ${p.colorId === c.id ? "selected" : ""}>${c.name}</option>`).join("");
-          el.inspectorControls.innerHTML = `
-            <label for="inpLedColor">LED Color:</label>
-            <select id="inpLedColor">${opts}</select>
-          `;
-          document.getElementById("inpLedColor").addEventListener("change", (e) => {
-            p.colorId = parseInt(e.target.value, 10);
-            renderWorkspace();
-          });
-        } else if (block.type === "hub_sound") {
-          const opts = SOUND_NOTES.map(n => `<option value="${n.id}" ${p.note === n.id ? "selected" : ""}>${n.label}</option>`).join("");
-          el.inspectorControls.innerHTML = `
-            <label for="inpSoundNote">Note:</label>
-            <select id="inpSoundNote">${opts}</select>
-            <label for="inpSoundDur">Sec:</label>
-            <input id="inpSoundDur" type="number" min="0.1" max="5" step="0.1" value="${p.duration}" style="width:72px;" />
-          `;
-          document.getElementById("inpSoundNote").addEventListener("change", (e) => {
-            p.note = e.target.value;
-            renderWorkspace();
-          });
-          document.getElementById("inpSoundDur").addEventListener("input", (e) => {
-            p.duration = Math.max(0.1, parseFloat(e.target.value) || 0.3);
-            renderWorkspace();
-          });
-        } else if (block.type === "ctrl_repeat") {
-          el.inspectorControls.innerHTML = `
-            <label for="inpRepeatCnt">Repeat Count:</label>
-            <input id="inpRepeatCnt" type="number" min="1" max="50" value="${p.count}" />
-          `;
-          document.getElementById("inpRepeatCnt").addEventListener("input", (e) => {
-            p.count = Math.max(1, parseInt(e.target.value, 10) || 1);
-            renderWorkspace();
-          });
-        }
-      }
-
-      function waitMs(ms, token) {
-        return new Promise(resolve => {
-          const start = performance.now();
-          function step() {
-            if (!state.isRunning || state.runId !== token) {
-              resolve(false);
-              return;
-            }
-            if (performance.now() - start >= ms) {
-              resolve(true);
+            if (motorCharacteristic) {
+                try {
+                    // LEGO WeDo 2.0 Output Command: [Port, 0x01, 0x01, PowerByte]
+                    const packet = new Uint8Array([0x01, 0x01, 0x01, 0x64]);
+                    await motorCharacteristic.writeValueWithoutResponse(packet);
+                    log("Sent BLE packet to physical hub.");
+                    
+                    setTimeout(async () => {
+                        const stopPacket = new Uint8Array([0x01, 0x01, 0x01, 0x00]);
+                        await motorCharacteristic.writeValueWithoutResponse(stopPacket);
+                        stopVirtualMotor();
+                        log("Stopped physical motor.");
+                    }, 2000);
+                } catch (e) {
+                    log("BLE Write Error: " + e);
+                }
             } else {
-              requestAnimationFrame(step);
+                log("No physical hub connected. Running simulator only.");
+                setTimeout(() => stopVirtualMotor(), 2000);
             }
-          }
-          requestAnimationFrame(step);
-        });
-      }
+        }
 
-      async function executeSequence(blockList, token) {
-        for (let i = 0; i < blockList.length; i++) {
-          if (!state.isRunning || state.runId !== token) return;
-          const b = blockList[i];
-          state.activeBlockId = b.id;
-          renderWorkspace();
+        // Web Audio Tone
+        function playTone(freq, duration) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                setTimeout(() => { osc.stop(); ctx.close(); }, duration * 1000);
+            } catch(e) {}
+        }
 
-          if (b.type === "ctrl_repeat") {
-            const inner = blockList.slice(i + 1);
-            const times = Math.max(1, b.params.count || 1);
-            for (let r = 0; r < times; r++) {
-              if (!state.isRunning || state.runId !== token) return;
-              await executeSequence(inner, token);
+        // Virtual Motor Simulator Animation
+        function spinVirtualMotor(power) {
+            cancelAnimationFrame(animId);
+            const gear = document.getElementById('motorGear');
+            function animate() {
+                gearAngle += (power * 0.2);
+                gear.style.transform = `rotate(${gearAngle}deg)`;
+                animId = requestAnimationFrame(animate);
             }
-            return;
-          }
-
-          await executeBlock(b, token);
+            animate();
         }
-      }
 
-      async function executeBlock(b, token) {
-        const p = b.params;
-        switch (b.type) {
-          case "event_run":
-          case "event_motion":
-          case "event_tilt":
-            await waitMs(180, token);
-            break;
+        function stopVirtualMotor() {
+            cancelAnimationFrame(animId);
+        }
 
-          case "motor_power":
-            state.motorPower = p.power;
-            state.motorRunning = true;
-            applyMotorHardwareAndUI();
-            await waitMs(150, token);
-            break;
+        // Execution Engine
+        async function runCode() {
+            if (isRunning) return;
+            isRunning = true;
+            log("Program started...");
 
-          case "motor_dir":
-            state.motorDirection = p.dir;
-            if (state.motorRunning) applyMotorHardwareAndUI();
-            await waitMs(150, token);
-            break;
+            const blocks = document.querySelectorAll('#canvas .ws-block');
+            for (let block of blocks) {
+                if (!isRunning) break;
+                const type = block.dataset.type;
 
-          case "motor_for":
-            state.motorRunning = true;
-            applyMotorHardwareAndUI();
-            if (await waitMs(p.seconds * 1000, token)) {
-              stopAllMotors();
+                if (type === 'motor_on' || type === 'motor_power') {
+                    let power = 100;
+                    const powInput = block.querySelector('.inp-pow');
+                    if (powInput) power = parseInt(powInput.value) || 100;
+
+                    log(`Running motor at ${power}% power`);
+                    spinVirtualMotor(power);
+
+                    if (motorCharacteristic) {
+                        try {
+                            const pByte = Math.round((power / 100) * 100);
+                            await motorCharacteristic.writeValueWithoutResponse(new Uint8Array([0x01, 0x01, 0x01, pByte]));
+                        } catch(e) { log("BLE error: " + e); }
+                    }
+                } else if (type === 'motor_off') {
+                    log("Stopping motor");
+                    stopVirtualMotor();
+                    if (motorCharacteristic) {
+                        try {
+                            await motorCharacteristic.writeValueWithoutResponse(new Uint8Array([0x01, 0x01, 0x01, 0x00]));
+                        } catch(e) {}
+                    }
+                } else if (type === 'play_sound') {
+                    const noteSelect = block.querySelector('.sel-note');
+                    const midi = noteSelect ? parseInt(noteSelect.value) : 60;
+                    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+                    log(`Playing note frequency ${Math.round(freq)}Hz`);
+                    playTone(freq, 0.5);
+                    await new Promise(r => setTimeout(r, 500));
+                } else if (type === 'wait') {
+                    const waitInput = block.querySelector('.inp-wait');
+                    const secs = waitInput ? parseFloat(waitInput.value) : 1;
+                    log(`Waiting ${secs} seconds...`);
+                    await new Promise(r => setTimeout(r, secs * 1000));
+                }
             }
-            break;
 
-          case "motor_stop":
-            stopAllMotors();
-            await waitMs(150, token);
-            break;
-
-          case "hub_led":
-            await setHubLed(p.colorId);
-            await waitMs(180, token);
-            break;
-
-          case "hub_sound":
-            playHubSound(p.note, p.duration);
-            await waitMs(p.duration * 1000 + 60, token);
-            break;
-
-          case "ctrl_wait":
-            await waitMs(p.seconds * 1000, token);
-            break;
+            stopVirtualMotor();
+            isRunning = false;
+            log("Program finished.");
         }
-      }
 
-      async function runProgram() {
-        if (state.blocks.length === 0) {
-          showToast("Add some blocks first!");
-          return;
-        }
-        state.runId++;
-        const token = state.runId;
-        state.isRunning = true;
-        el.runStateBadge.textContent = "Running...";
-        el.runStateBadge.style.color = "#16a34a";
-        log("Program started.", "ok");
-
-        await executeSequence(state.blocks, token);
-
-        if (state.runId === token) {
-          state.isRunning = false;
-          state.activeBlockId = null;
-          el.runStateBadge.textContent = "Ready";
-          el.runStateBadge.style.color = "#0284c7";
-          renderWorkspace();
-          log("Program finished.", "info");
-        }
-      }
-
-      function stopProgram() {
-        state.runId++;
-        state.isRunning = false;
-        state.activeBlockId = null;
-        el.runStateBadge.textContent = "Stopped";
-        el.runStateBadge.style.color = "#dc2626";
-        stopAllMotors();
-        renderWorkspace();
-        log("Program stopped.", "warn");
-      }
-
-      function loadPreset(name) {
-        stopProgram();
-        const presets = {
-          spin_flash: [
-            { type: "event_run",   cat: "event", label: "When Run Clicked",       params: {} },
-            { type: "hub_led",     cat: "hub",   label: "Hub Light Color",        params: { colorId: 6 } },
-            { type: "motor_power", cat: "motor", label: "Motor Power (1-10)",     params: { power: 8 } },
-            { type: "motor_for",   cat: "motor", label: "Motor On For (Seconds)", params: { seconds: 2 } },
-            { type: "hub_led",     cat: "hub",   label: "Hub Light Color",        params: { colorId: 3 } }
-          ],
-          proximity_alarm: [
-            { type: "event_motion", cat: "event", label: "When Motion < Distance", params: { distance: 5 } },
-            { type: "ctrl_repeat",  cat: "ctrl",  label: "Repeat Loop (Count)",    params: { count: 3 } },
-            { type: "hub_led",      cat: "hub",   label: "Hub Light Color",        params: { colorId: 9 } },
-            { type: "hub_sound",    cat: "hub",   label: "Play Sound Note",        params: { note: "C5", duration: 0.25 } },
-            { type: "hub_led",      cat: "hub",   label: "Hub Light Color",        params: { colorId: 3 } },
-            { type: "ctrl_wait",    cat: "ctrl",  label: "Wait (Seconds)",         params: { seconds: 0.25 } }
-          ],
-          police_siren: [
-            { type: "event_run",   cat: "event", label: "When Run Clicked",    params: {} },
-            { type: "ctrl_repeat", cat: "ctrl",  label: "Repeat Loop (Count)", params: { count: 4 } },
-            { type: "hub_led",     cat: "hub",   label: "Hub Light Color",     params: { colorId: 9 } },
-            { type: "hub_sound",   cat: "hub",   label: "Play Sound Note",     params: { note: "A4", duration: 0.3 } },
-            { type: "hub_led",     cat: "hub",   label: "Hub Light Color",     params: { colorId: 3 } },
-            { type: "hub_sound",   cat: "hub",   label: "Play Sound Note",     params: { note: "E4", duration: 0.3 } }
-          ],
-          clear: []
-        };
-
-        const list = presets[name] || [];
-        state.blocks = list.map(item => ({
-          id: makeId(),
-          type: item.type,
-          cat: item.cat,
-          label: item.label,
-          params: JSON.parse(JSON.stringify(item.params))
-        }));
-        state.selectedBlockId = state.blocks.length ? state.blocks[0].id : null;
-        renderWorkspace();
-        renderInspector();
-      }
-
-      function saveStandaloneHtml() {
-        const docHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-        const blob = new Blob([docHtml], { type: "text/html;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "wedo2_coding_studio.html";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast("Saved wedo2_coding_studio.html!");
-        log("Downloaded standalone HTML file.", "ok");
-      }
-
-      el.btnRun.addEventListener("click", runProgram);
-      el.btnStop.addEventListener("click", stopProgram);
-      el.btnConnect.addEventListener("click", () => connectWeDoHub(false));
-      el.btnScanAll.addEventListener("click", () => connectWeDoHub(true));
-      el.btnSaveHtml.addEventListener("click", saveStandaloneHtml);
-      el.btnClearLog.addEventListener("click", () => { el.diagLog.innerHTML = ""; });
-
-      el.presetSelect.addEventListener("change", (e) => {
-        loadPreset(e.target.value);
-      });
-
-      el.portSelectorGroup.querySelectorAll(".port-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.targetPort = btn.dataset.port;
-          el.portSelectorGroup.querySelectorAll(".port-btn").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          log(`Motor port set to: ${state.targetPort.toUpperCase()}`, "info");
-          if (state.motorRunning) applyMotorHardwareAndUI();
-        });
-      });
-
-      el.btnTestPulse.addEventListener("click", () => {
-        log("Testing motor pulse (Power 8 for 1s)...", "info");
-        state.motorPower = 8;
-        state.motorDirection = "cw";
-        state.motorRunning = true;
-        applyMotorHardwareAndUI();
-        setTimeout(() => {
-          if (!state.isRunning) stopAllMotors();
-        }, 1000);
-      });
-
-      el.motionSlider.addEventListener("input", (e) => {
-        const val = parseInt(e.target.value, 10);
-        state.motionDistance = val;
-        const label = val <= 3 ? "Very Close" : val <= 6 ? "Near" : "Far";
-        el.motionDistanceLabel.textContent = `${val} (${label})`;
-
-        if (!state.isRunning && state.blocks.length > 0 && state.blocks[0].type === "event_motion") {
-          if (val < state.blocks[0].params.distance) {
-            log(`Motion Sensor triggered (${val} < ${state.blocks[0].params.distance})!`, "ok");
-            runProgram();
-          }
-        }
-      });
-
-      el.tiltButtonGrid.querySelectorAll(".tilt-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const tilt = btn.dataset.tilt;
-          state.tiltState = tilt;
-          el.tiltButtonGrid.querySelectorAll(".tilt-btn").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          el.tiltStateLabel.textContent = tilt.charAt(0).toUpperCase() + tilt.slice(1);
-
-          const rotations = { flat: "0deg", left: "-6deg", right: "6deg", up: "-3deg", down: "3deg" };
-          el.virtualHubCard.style.transform = `rotate(${rotations[tilt] || "0deg"})`;
-
-          if (!state.isRunning && state.blocks.length > 0 && state.blocks[0].type === "event_tilt") {
-            if (state.blocks[0].params.tilt === tilt) {
-              log(`Tilt Sensor triggered (${tilt.toUpperCase()})!`, "ok");
-              runProgram();
+        function stopCode() {
+            isRunning = false;
+            stopVirtualMotor();
+            if (motorCharacteristic) {
+                motorCharacteristic.writeValueWithoutResponse(new Uint8Array([0x01, 0x01, 0x01, 0x00])).catch(()=>{});
             }
-          }
-        });
-      });
+            log("Program stopped by user.");
+        }
 
-      renderPalette();
-      loadPreset("spin_flash");
-      log("WeDo 2.0 Coding Studio ready.", "ok");
-    });
-  </script>
+        function saveHTML() {
+            const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'wedo2_coding_studio.html';
+            a.click();
+            URL.revokeObjectURL(url);
+            log("Saved studio HTML file locally.");
+        }
+    </script>
 </body>
 </html>
-```
