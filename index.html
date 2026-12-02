@@ -2,726 +2,1691 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WeDo Studio v1.1</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeDo 2.0 Visual Coding Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Fredoka for kid-friendly headers -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for crisp icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js for Piezo Buzzer audio synthesis in Simulation Mode -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
-<script src="https://unpkg.com/blockly@10.4.3/blockly_compressed.js"></script>
-<script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
-<script src="https://unpkg.com/blockly@10.4.3/javascript_compressed.js"></script>
-<script src="https://unpkg.com/blockly@10.4.3/msg/en.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            overflow-x: hidden;
+            background-color: #f0f4f8;
+        }
+        h1, h2, .brand-font {
+            font-family: 'Fredoka', sans-serif;
+        }
 
-<style>
-* { box-sizing: border-box; }
+        /* Custom Scrollbar for horizontal workspace */
+        .workspace-scroll::-webkit-scrollbar {
+            height: 10px;
+            width: 10px;
+        }
+        .workspace-scroll::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 9999px;
+        }
+        .workspace-scroll::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+        .workspace-scroll::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
 
-body {
-  margin: 0;
-  background: #101525;
-  color: white;
-  font-family: Arial, sans-serif;
-}
+        /* Dot Grid Background for Coding Canvas */
+        .dot-grid {
+            background-color: #ffffff;
+            background-image: radial-gradient(#cbd5e1 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+        }
 
-header {
-  min-height: 65px;
-  background: #19243b;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 18px;
-  border-bottom: 1px solid #34415b;
-}
+        /* WeDo 2.0 Horizontal Puzzle Block Styling */
+        .wedo-block {
+            position: relative;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 104px;
+            height: 92px;
+            border-radius: 16px;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18), 0 8px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+            cursor: grab;
+            padding: 8px 14px;
+            margin-right: 6px;
+            flex-shrink: 0;
+        }
+        .wedo-block:active {
+            cursor: grabbing;
+            transform: scale(0.97);
+        }
 
-.logo {
-  font-size: 21px;
-  font-weight: bold;
-  color: #65d6ff;
-}
+        /* Puzzle Connector Notch (Right side) */
+        .wedo-block:not(.no-next)::after {
+            content: '';
+            position: absolute;
+            right: -10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 12px;
+            height: 24px;
+            background-color: inherit;
+            border-top-right-radius: 8px;
+            border-bottom-right-radius: 8px;
+            z-index: 5;
+            box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.15);
+        }
 
-button {
-  border: 0;
-  border-radius: 8px;
-  padding: 11px 16px;
-  font-weight: bold;
-  cursor: pointer;
-  color: white;
-}
+        /* Active Running Block Glow */
+        .block-active {
+            transform: translateY(-6px) scale(1.06) !important;
+            box-shadow: 0 0 0 4px #fde047, 0 12px 24px rgba(250, 204, 21, 0.55) !important;
+            z-index: 20;
+        }
 
-button:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
+        /* Block Color Themes */
+        .block-event { background: linear-gradient(180deg, #facc15 0%, #eab308 100%); color: #422006; }
+        .block-motor { background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%); }
+        .block-hub   { background: linear-gradient(180deg, #c084fc 0%, #9333ea 100%); }
+        .block-ctrl  { background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%); }
 
-.connect { background: #2878e8; }
-.run { background: #20a66b; }
-.stop { background: #dc4755; }
+        /* Repeat Loop Bracket Styling */
+        .repeat-wrapper {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(251, 146, 60, 0.14);
+            border: 3px dashed #f97316;
+            border-radius: 22px;
+            padding: 10px 14px;
+            margin-right: 10px;
+            position: relative;
+        }
 
-main { padding: 15px; }
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin-bottom: 14px;
-  align-items: center;
-}
-
-.status {
-  color: #ffca68;
-  font-size: 13px;
-  margin-left: auto;
-}
-
-.editor {
-  height: 65vh;
-  min-height: 350px;
-  background: white;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-#blocklyDiv {
-  height: 100%;
-  width: 100%;
-}
-
-.bottom {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 15px;
-}
-
-.panel {
-  background: #19243b;
-  border: 1px solid #34415b;
-  padding: 14px;
-  border-radius: 10px;
-  min-width: 0;
-}
-
-.panel h3 {
-  margin-top: 0;
-  color: #65d6ff;
-}
-
-#console {
-  height: 140px;
-  overflow-y: auto;
-  font-family: monospace;
-  font-size: 12px;
-  color: #a7e8b9;
-  white-space: pre-wrap;
-}
-
-.info {
-  color: #aab8d0;
-  font-size: 13px;
-}
-
-@media(max-width:650px) {
-  .bottom { grid-template-columns: 1fr; }
-  .status {
-    width: 100%;
-    margin-left: 0;
-  }
-  .editor { height: 60vh; }
-}
-</style>
+        /* Drop Zone Indicator */
+        .drop-indicator {
+            width: 8px;
+            height: 84px;
+            background-color: #3b82f6;
+            border-radius: 99px;
+            margin: 0 6px;
+            animation: pulseDrop 0.8s infinite alternate;
+        }
+        @keyframes pulseDrop {
+            from { opacity: 0.4; transform: scaleY(0.85); }
+            to { opacity: 1; transform: scaleY(1.05); }
+        }
+    </style>
 </head>
-
-<body>
-
-<header>
-  <div class="logo">🧱 WeDo Studio</div>
-  <div>v1.1</div>
-</header>
-
-<main>
-
-<div class="toolbar">
-  <button class="connect" id="connectBtn"
-    onclick="connectHub()">
-    Connect Hub
-  </button>
-
-  <button class="run" id="runBtn"
-    onclick="runProgram()">
-    ▶ Run
-  </button>
-
-  <button class="stop" id="stopBtn"
-    onclick="stopProgram()">
-    ■ Stop
-  </button>
-
-  <span class="status" id="status">
-    ● Disconnected
-  </span>
-</div>
-
-<div class="editor">
-  <div id="blocklyDiv"></div>
-</div>
-
-<div class="bottom">
-
-  <div class="panel">
-    <h3>Hub information</h3>
-    <p id="hubName">No hub connected</p>
-    <p id="hubPorts">Ports: Unknown</p>
-    <p id="hubBattery">Battery: Unknown</p>
-    <p class="info" id="hubDetails">
-      Waiting for connection...
-    </p>
-  </div>
-
-  <div class="panel">
-    <h3>Console</h3>
-    <div id="console">WeDo Studio v1.1 started.</div>
-  </div>
-
-</div>
-</main>
-
-<xml id="toolbox" style="display:none">
-
-  <category name="Control" colour="#e6ae32">
-
-    <block type="controls_repeat_ext">
-      <value name="TIMES">
-        <shadow type="math_number">
-          <field name="NUM">5</field>
-        </shadow>
-      </value>
-    </block>
-
-    <block type="wedo_wait"></block>
-
-  </category>
-
-  <category name="Motors" colour="#24b879">
-
-    <block type="wedo_motor"></block>
-    <block type="wedo_stop"></block>
-
-  </category>
-
-  <category name="Logic" colour="#547ce8">
-
-    <block type="controls_if"></block>
-    <block type="logic_compare"></block>
-    <block type="logic_boolean"></block>
-
-  </category>
-
-  <category name="Math" colour="#a56be0">
-
-    <block type="math_number"></block>
-    <block type="math_arithmetic"></block>
-
-  </category>
-
-</xml>
-
-<script>
-
-// ==================================
-// BLUETOOTH SETTINGS
-// ==================================
-
-let hub = null;
-let outputCharacteristic = null;
-let programRunning = false;
-
-const SERVICE_UUID =
-  "00004f0e-1212-efde-1523-785feabcd123";
-
-const OUTPUT_UUID =
-  "00001565-1212-efde-1523-785feabcd123";
-
-
-// ==================================
-// CONSOLE
-// ==================================
-
-function log(message) {
-  const box = document.getElementById("console");
-
-  box.textContent += "\n> " + message;
-  box.scrollTop = box.scrollHeight;
-}
-
-function setStatus(message) {
-  document.getElementById("status").textContent =
-    message;
-}
-
-function updateButtons(connected) {
-  document.getElementById("connectBtn").disabled =
-    connected;
-
-  document.getElementById("runBtn").disabled =
-    !connected;
-}
-
-
-// ==================================
-// CUSTOM BLOCKS
-// ==================================
-
-Blockly.Blocks["wedo_motor"] = {
-  init: function() {
-
-    this.appendDummyInput()
-      .appendField("Run motor")
-      .appendField(
-        new Blockly.FieldDropdown([
-          ["Port 1", "1"],
-          ["Port 2", "2"]
-        ]),
-        "PORT"
-      )
-      .appendField("speed")
-      .appendField(
-        new Blockly.FieldNumber(50, -100, 100),
-        "SPEED"
-      );
-
-    this.setPreviousStatement(true);
-    this.setNextStatement(true);
-    this.setColour("#24b879");
-  }
-};
-
-
-Blockly.Blocks["wedo_stop"] = {
-  init: function() {
-
-    this.appendDummyInput()
-      .appendField("Stop motor")
-      .appendField(
-        new Blockly.FieldDropdown([
-          ["Port 1", "1"],
-          ["Port 2", "2"]
-        ]),
-        "PORT"
-      );
-
-    this.setPreviousStatement(true);
-    this.setNextStatement(true);
-    this.setColour("#24b879");
-  }
-};
-
-
-Blockly.Blocks["wedo_wait"] = {
-  init: function() {
-
-    this.appendDummyInput()
-      .appendField("Wait")
-      .appendField(
-        new Blockly.FieldNumber(1, 0, 60),
-        "SECONDS"
-      )
-      .appendField("seconds");
-
-    this.setPreviousStatement(true);
-    this.setNextStatement(true);
-    this.setColour("#e6ae32");
-  }
-};
-
-
-// ==================================
-// JAVASCRIPT GENERATORS
-// ==================================
-
-const generator =
-  javascript.javascriptGenerator;
-
-
-generator.forBlock["wedo_motor"] =
-function(block) {
-
-  const port = block.getFieldValue("PORT");
-  const speed = block.getFieldValue("SPEED");
-
-  return `await motor(${port}, ${speed});\n`;
-};
-
-
-generator.forBlock["wedo_stop"] =
-function(block) {
-
-  const port = block.getFieldValue("PORT");
-
-  return `await motor(${port}, 0);\n`;
-};
-
-
-generator.forBlock["wedo_wait"] =
-function(block) {
-
-  const seconds = block.getFieldValue("SECONDS");
-
-  return `await wait(${seconds});\n`;
-};
-
-
-// ==================================
-// START BLOCKLY
-// ==================================
-
-const workspace = Blockly.inject(
-  "blocklyDiv",
-  {
-    toolbox: document.getElementById("toolbox"),
-
-    trashcan: true,
-    sounds: true,
-
-    grid: {
-      spacing: 20,
-      length: 3,
-      colour: "#ddd",
-      snap: true
-    },
-
-    zoom: {
-      controls: true,
-      wheel: true,
-      startScale: 0.9,
-      maxScale: 1.5,
-      minScale: 0.5,
-      scaleSpeed: 1.2
-    },
-
-    move: {
-      scrollbars: true,
-      drag: true,
-      wheel: true
-    }
-  }
-);
-
-
-// ==================================
-// BLUETOOTH CONNECTION
-// ==================================
-
-async function connectHub() {
-
-  if (!navigator.bluetooth) {
-
-    alert(
-      "Web Bluetooth is not supported. Try Chrome on Android or a supported desktop browser."
-    );
-
-    return;
-  }
-
-  try {
-
-    setStatus("● Searching...");
-    log("Opening Bluetooth picker...");
-
-    hub = await navigator.bluetooth.requestDevice({
-
-      acceptAllDevices: true,
-
-      optionalServices: [
-        SERVICE_UUID,
-        "00001523-1212-efde-1523-785feabcd123",
-        "0000180f-0000-1000-8000-00805f9b34fb"
-      ]
-
-    });
-
-    hub.addEventListener(
-      "gattserverdisconnected",
-      handleDisconnect
-    );
-
-    log("Selected: " + hub.name);
-    setStatus("● Connecting...");
-
-    const server = await hub.gatt.connect();
-
-    const service =
-      await server.getPrimaryService(SERVICE_UUID);
-
-    outputCharacteristic =
-      await service.getCharacteristic(OUTPUT_UUID);
-
-    setStatus("● Connected");
-
-    document.getElementById("hubName").textContent =
-      "Connected: " + hub.name;
-
-    document.getElementById("hubPorts").textContent =
-      "Ports: 1 and 2";
-
-    document.getElementById("hubDetails").textContent =
-      "Bluetooth connection established.";
-
-    updateButtons(true);
-
-    log("Connected successfully.");
-    log("Output characteristic found.");
-
-  } catch(error) {
-
-    outputCharacteristic = null;
-
-    setStatus("● Connection failed");
-
-    log("Bluetooth error: " + error.message);
-
-    console.error(error);
-
-    updateButtons(false);
-  }
-}
-
-
-// ==================================
-// DISCONNECTION
-// ==================================
-
-function handleDisconnect() {
-
-  outputCharacteristic = null;
-  programRunning = false;
-
-  setStatus("● Disconnected");
-
-  document.getElementById("hubName").textContent =
-    "No hub connected";
-
-  document.getElementById("hubPorts").textContent =
-    "Ports: Unknown";
-
-  document.getElementById("hubDetails").textContent =
-    "Waiting for connection...";
-
-  updateButtons(false);
-
-  log("Hub disconnected.");
-}
-
-
-// ==================================
-// BLUETOOTH WRITE
-// ==================================
-
-async function sendPacket(packet) {
-
-  if (!outputCharacteristic) {
-    throw new Error("Hub is not connected.");
-  }
-
-  if (outputCharacteristic.properties.write) {
-
-    await outputCharacteristic.writeValueWithResponse(
-      packet
-    );
-
-  } else if (
-    outputCharacteristic.properties.writeWithoutResponse
-  ) {
-
-    await outputCharacteristic.writeValueWithoutResponse(
-      packet
-    );
-
-  } else {
-
-    throw new Error(
-      "Characteristic does not support writing."
-    );
-  }
-}
-
-
-// ==================================
-// MOTOR CONTROL
-// ==================================
-
-// EXPERIMENTAL PACKET FORMAT.
-// Verify against the actual hub protocol
-// before relying on physical motor control.
-
-async function motor(port, speed) {
-
-  if (!outputCharacteristic) {
-    log("Connect the hub first.");
-    return;
-  }
-
-  if (!programRunning) return;
-
-  speed = Math.max(
-    -100,
-    Math.min(100, speed)
-  );
-
-  const power = speed < 0
-    ? 256 + speed
-    : speed;
-
-  const packet = new Uint8Array([
-    Number(port),
-    0x01,
-    0x01,
-    power
-  ]);
-
-  try {
-
-    await sendPacket(packet);
-
-    log(
-      "Motor " + port +
-      " command sent. Speed: " + speed
-    );
-
-  } catch(error) {
-
-    log("Motor error: " + error.message);
-
-    throw error;
-  }
-}
-
-
-// ==================================
-// WAIT
-// ==================================
-
-function wait(seconds) {
-
-  return new Promise(resolve => {
-
-    setTimeout(
-      resolve,
-      seconds * 1000
-    );
-
-  });
-}
-
-
-// ==================================
-// RUN PROGRAM
-// ==================================
-
-async function runProgram() {
-
-  if (programRunning) return;
-
-  if (!outputCharacteristic) {
-
-    alert("Connect your hub first!");
-
-    return;
-  }
-
-  const code =
-    generator.workspaceToCode(workspace);
-
-  if (!code.trim()) {
-
-    alert("Add some blocks first!");
-
-    return;
-  }
-
-  programRunning = true;
-
-  log("Program started!");
-
-  try {
-
-    const program = new Function(
-      "motor",
-      "wait",
-      "return (async () => {" +
-      code +
-      "})();"
-    );
-
-    await program(motor, wait);
-
-    if (programRunning) {
-      log("Program finished!");
-    }
-
-  } catch(error) {
-
-    log("Program error: " + error.message);
-
-    console.error(error);
-
-  } finally {
-
-    programRunning = false;
-  }
-}
-
-
-// ==================================
-// STOP PROGRAM
-// ==================================
-
-async function stopProgram() {
-
-  programRunning = false;
-
-  log("Stop requested.");
-
-  if (!outputCharacteristic) {
-    log("No connected hub.");
-    return;
-  }
-
-  try {
-
-    // Experimental stop packets.
-    // Uses the same packet structure as
-    // the experimental motor commands.
-
-    for (const port of [1, 2]) {
-
-      const packet = new Uint8Array([
-        port,
-        0x01,
-        0x01,
-        0x00
-      ]);
-
-      await sendPacket(packet);
-    }
-
-    log("Stop packets sent.");
-
-  } catch(error) {
-
-    log("Stop error: " + error.message);
-
-  }
-}
-
-
-// ==================================
-// INITIALIZATION
-// ==================================
-
-updateButtons(false);
-
-log("Blockly editor ready.");
-log("Waiting for Bluetooth connection.");
-
-</script>
-
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <!-- Top Navigation & Connection Bar -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 shadow-sm z-30">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white shadow-md">
+                    <i class="fa-solid fa-cubes text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-800 leading-tight tracking-tight">
+                        WeDo 2.0 <span class="text-sky-600">Coding Studio</span>
+                    </h1>
+                    <p class="text-xs text-slate-500 font-medium hidden sm:block">Visual Block Programming & Web Bluetooth Hub Controller</p>
+                </div>
+            </div>
+
+            <!-- Preset Examples Dropdown -->
+            <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
+                <span class="text-xs font-semibold text-slate-500 pl-2 hidden md:inline"><i class="fa-solid fa-wand-magic-sparkles text-amber-500 mr-1"></i>Presets:</span>
+                <select id="presetSelect" class="bg-white text-slate-700 text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
+                    <option value="spin_flash">1. Spin & Flash</option>
+                    <option value="proximity_alarm">2. Proximity Alarm</option>
+                    <option value="police_siren">3. Police Siren</option>
+                    <option value="tilt_racer">4. Tilt Racer</option>
+                    <option value="empty">-- Blank Canvas --</option>
+                </select>
+                <button onclick="loadSelectedPreset()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg transition shadow-sm">
+                    Load
+                </button>
+            </div>
+
+            <!-- Connection Status & Bluetooth Button -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Status Pill -->
+                <div id="connectionBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                    <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span id="statusText">Simulation Mode</span>
+                </div>
+
+                <!-- Connect BLE Button -->
+                <button id="bleConnectBtn" onclick="toggleBluetoothConnection()" class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-md transition">
+                    <i class="fa-brands fa-bluetooth-b text-base"></i>
+                    <span id="bleBtnText">Connect Hub</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Custom Toast / Notification Banner (Replaces alert()) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Main Workspace Layout -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- LEFT/TOP COLUMN (8 cols on desktop): Coding Canvas & Block Palette -->
+        <section class="lg:col-span-8 flex flex-col gap-4">
+
+            <!-- Execution Controls Toolbar -->
+            <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <button id="runBtn" onclick="startProgram()" class="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold px-5 py-2.5 rounded-xl shadow-md transition">
+                        <i class="fa-solid fa-flag"></i>
+                        <span>Run Program</span>
+                    </button>
+                    <button id="stopBtn" onclick="stopProgram(false)" class="flex items-center gap-2 bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-700 font-bold px-4 py-2.5 rounded-xl transition">
+                        <i class="fa-solid fa-stop"></i>
+                        <span>Stop</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2 text-xs text-slate-500">
+                    <span class="bg-slate-100 px-2.5 py-1.5 rounded-lg font-medium border border-slate-200">
+                        <i class="fa-solid fa-circle-info text-sky-500 mr-1"></i>
+                        Drag blocks below or click <strong class="text-slate-700">+</strong> to add
+                    </span>
+                    <button onclick="clearWorkspace()" class="text-rose-600 hover:bg-rose-50 font-semibold px-3 py-1.5 rounded-lg border border-rose-200 transition" title="Clear all blocks">
+                        <i class="fa-solid fa-trash-can mr-1"></i>Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Horizontal Drag-and-Drop Coding Canvas -->
+            <div class="bg-white rounded-3xl shadow-md border-2 border-slate-200 flex flex-col overflow-hidden flex-1 min-h-[270px]">
+                <div class="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+                        <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                        <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                        <span class="text-xs font-bold text-slate-600 ml-2 uppercase tracking-wider">Program Chain (Left to Right)</span>
+                    </div>
+                    <span id="executionStateBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600">
+                        Ready
+                    </span>
+                </div>
+
+                <!-- Scrollable Horizontal Block Chain Area -->
+                <div id="workspaceCanvas"
+                     ondragover="handleDragOver(event)"
+                     ondrop="handleDrop(event)"
+                     class="dot-grid flex-1 p-6 flex items-center overflow-x-auto workspace-scroll relative min-h-[210px]">
+                    <!-- Blocks are dynamically rendered here -->
+                </div>
+            </div>
+
+            <!-- Block Palette Drawer -->
+            <div class="bg-white rounded-3xl p-4 shadow-md border border-slate-200">
+                <!-- Category Tabs -->
+                <div class="flex flex-wrap items-center gap-2 mb-4 pb-3 border-b border-slate-100">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-2">Block Palette:</span>
+                    <button onclick="filterPalette('all')" class="palette-tab active px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-white transition" data-cat="all">All Blocks</button>
+                    <button onclick="filterPalette('event')" class="palette-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-900 hover:bg-amber-200 transition" data-cat="event">
+                        <i class="fa-solid fa-bolt mr-1"></i>Events
+                    </button>
+                    <button onclick="filterPalette('motor')" class="palette-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-900 hover:bg-emerald-200 transition" data-cat="motor">
+                        <i class="fa-solid fa-gear mr-1"></i>Motor
+                    </button>
+                    <button onclick="filterPalette('hub')" class="palette-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-100 text-purple-900 hover:bg-purple-200 transition" data-cat="hub">
+                        <i class="fa-solid fa-lightbulb mr-1"></i>Light & Sound
+                    </button>
+                    <button onclick="filterPalette('ctrl')" class="palette-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-orange-100 text-orange-900 hover:bg-orange-200 transition" data-cat="ctrl">
+                        <i class="fa-solid fa-repeat mr-1"></i>Control & Flow
+                    </button>
+                </div>
+
+                <!-- Palette Blocks Container -->
+                <div id="paletteContainer" class="flex items-center gap-3 overflow-x-auto pb-2 workspace-scroll">
+                    <!-- Palette templates injected by JS -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- RIGHT/BOTTOM COLUMN (4 cols on desktop): Virtual WeDo 2.0 Hub & Live Telemetry -->
+        <aside class="lg:col-span-4 flex flex-col gap-4">
+
+            <!-- Emergency Stop Banner Button -->
+            <button onclick="emergencyStop()" class="w-full bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 active:scale-98 text-white font-extrabold py-3.5 px-5 rounded-2xl shadow-lg border-2 border-rose-400 flex items-center justify-center gap-3 transition">
+                <i class="fa-solid fa-hand text-xl animate-bounce"></i>
+                <span class="tracking-wide text-base">EMERGENCY STOP ALL</span>
+            </button>
+
+            <!-- Virtual WeDo 2.0 Smart Hub & Interactive Simulator -->
+            <div class="bg-white rounded-3xl p-5 shadow-md border border-slate-200 flex flex-col gap-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-microchip text-sky-600"></i>
+                        Smart Hub & Telemetry
+                    </h2>
+                    <span id="batteryDisplay" class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">
+                        <i class="fa-solid fa-battery-full mr-1"></i>100%
+                    </span>
+                </div>
+
+                <!-- 2D Interactive Smart Hub Visual -->
+                <div class="bg-slate-100 rounded-2xl p-4 border-2 border-slate-200 relative flex flex-col items-center">
+                    <!-- Top LEGO Studs -->
+                    <div class="flex gap-3 mb-2">
+                        <div class="w-5 h-2 bg-slate-300 rounded-t-sm"></div>
+                        <div class="w-5 h-2 bg-slate-300 rounded-t-sm"></div>
+                        <div class="w-5 h-2 bg-slate-300 rounded-t-sm"></div>
+                        <div class="w-5 h-2 bg-slate-300 rounded-t-sm"></div>
+                    </div>
+
+                    <!-- Smart Hub Body -->
+                    <div id="virtualHubBody" class="w-full max-w-[260px] bg-white rounded-2xl p-4 shadow-md border-2 border-slate-300 transition-transform duration-300">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">LEGO WeDo 2.0</span>
+                            <!-- RGB LED Indicator -->
+                            <div class="flex items-center gap-2">
+                                <span id="ledLabel" class="text-[11px] font-bold text-slate-500">Blue</span>
+                                <div id="hubLedVisual" class="w-6 h-6 rounded-lg border-2 border-slate-300 shadow-inner transition-colors duration-200" style="background-color: #3b82f6; box-shadow: 0 0 12px #3b82f6;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Hub Green Power Button & Piezo Sound Wave -->
+                        <div class="flex items-center justify-around py-2 bg-slate-50 rounded-xl border border-slate-200">
+                            <!-- Power Button -->
+                            <button onclick="triggerGreenFlagEvent()" title="Simulate Hub Button Press" class="w-10 h-10 rounded-full bg-emerald-500 hover:bg-emerald-600 active:scale-90 text-white shadow flex items-center justify-center transition">
+                                <i class="fa-solid fa-power-off text-sm"></i>
+                            </button>
+
+                            <!-- Port A: Virtual Motor -->
+                            <div class="flex flex-col items-center">
+                                <div class="relative w-14 h-14 rounded-full bg-slate-200 border-2 border-slate-400 flex items-center justify-center shadow-inner">
+                                    <div id="motorGearSpinner" class="w-11 h-11 flex items-center justify-center will-change-transform">
+                                        <i id="motorGearIcon" class="fa-solid fa-gear text-3xl text-slate-700"></i>
+                                    </div>
+                                    <span id="activePortBadge" class="absolute -top-1.5 -right-1.5 bg-sky-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full shadow">P1</span>
+                                </div>
+                                <span id="motorTelemetryText" class="text-[11px] font-bold text-slate-600 mt-1">0/10 (STOPPED)</span>
+                            </div>
+
+                            <!-- Piezo Buzzer Indicator -->
+                            <div class="flex flex-col items-center">
+                                <div id="buzzerVisual" class="w-10 h-10 rounded-xl bg-purple-100 border border-purple-200 flex items-center justify-center text-purple-600 transition-transform">
+                                    <i class="fa-solid fa-volume-high"></i>
+                                </div>
+                                <span id="buzzerNoteText" class="text-[11px] font-bold text-slate-500 mt-1">Silent</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Motor Port Selector & Quick Pulse Test -->
+                    <div class="w-full mt-3 pt-3 border-t border-slate-200 flex flex-col gap-2">
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="text-[11px] font-bold text-slate-600"><i class="fa-solid fa-plug text-emerald-600 mr-1"></i>Motor Port:</span>
+                            <div class="flex bg-white p-0.5 rounded-lg border border-slate-200 text-[11px] font-bold">
+                                <button onclick="setTargetPort('auto')" class="port-btn bg-sky-600 text-white px-2 py-1 rounded-md transition" data-port="auto">Auto</button>
+                                <button onclick="setTargetPort('1')" class="port-btn text-slate-600 hover:bg-slate-100 px-2 py-1 rounded-md transition" data-port="1">Port 1</button>
+                                <button onclick="setTargetPort('2')" class="port-btn text-slate-600 hover:bg-slate-100 px-2 py-1 rounded-md transition" data-port="2">Port 2</button>
+                                <button onclick="setTargetPort('both')" class="port-btn text-slate-600 hover:bg-slate-100 px-2 py-1 rounded-md transition" data-port="both">Both</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-slate-200">
+                            <div class="text-[10px] font-mono text-slate-500 truncate">
+                                Last TX: <span id="lastPacketHex" class="font-bold text-slate-800">--</span>
+                            </div>
+                            <button onclick="testMotorPulse()" class="shrink-0 bg-emerald-100 hover:bg-emerald-200 active:scale-95 text-emerald-800 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-emerald-300 transition">
+                                <i class="fa-solid fa-bolt mr-1"></i>Test Motor Pulse
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Simulated Sensor Sliders (For testing sensor triggers in Simulation Mode!) -->
+                    <div class="w-full mt-4 pt-3 border-t border-slate-200 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-600"><i class="fa-solid fa-sliders text-sky-500 mr-1"></i>Interactive Sensor Simulator</span>
+                            <span class="text-[10px] bg-sky-100 text-sky-800 px-2 py-0.5 rounded font-semibold">Live Inputs</span>
+                        </div>
+
+                        <!-- Motion Sensor Distance Control -->
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-slate-700"><i class="fa-solid fa-eye text-indigo-500 mr-1"></i>Motion Distance</span>
+                                <span id="motionValDisplay" class="text-indigo-600 font-bold">10 (Far)</span>
+                            </div>
+                            <input id="simMotionSlider" type="range" min="0" max="10" value="10" oninput="updateSimulatedSensors()" class="w-full accent-indigo-600 cursor-pointer">
+                            <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                                <span>0 (Very Close)</span>
+                                <span>5 (Near)</span>
+                                <span>10 (Far)</span>
+                            </div>
+                        </div>
+
+                        <!-- Tilt Sensor Orientation Control -->
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                            <div class="flex justify-between text-xs font-semibold mb-1.5">
+                                <span class="text-slate-700"><i class="fa-solid fa-compass text-amber-500 mr-1"></i>Tilt Orientation</span>
+                                <span id="tiltValDisplay" class="text-amber-600 font-bold">Flat (0)</span>
+                            </div>
+                            <div class="grid grid-cols-5 gap-1">
+                                <button onclick="setSimulatedTilt('flat')" class="tilt-btn active bg-amber-500 text-white text-[11px] font-bold py-1.5 rounded-lg transition" data-tilt="flat">Flat</button>
+                                <button onclick="setSimulatedTilt('up')" class="tilt-btn bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold py-1.5 rounded-lg transition" data-tilt="up">Up</button>
+                                <button onclick="setSimulatedTilt('down')" class="tilt-btn bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold py-1.5 rounded-lg transition" data-tilt="down">Down</button>
+                                <button onclick="setSimulatedTilt('left')" class="tilt-btn bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold py-1.5 rounded-lg transition" data-tilt="left">Left</button>
+                                <button onclick="setSimulatedTilt('right')" class="tilt-btn bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold py-1.5 rounded-lg transition" data-tilt="right">Right</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live BLE Command Log / Console -->
+            <div class="bg-slate-900 text-slate-200 rounded-2xl p-3.5 shadow-md flex flex-col gap-2">
+                <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">
+                    <span class="text-xs font-bold text-sky-400 uppercase tracking-wider"><i class="fa-solid fa-terminal mr-1.5"></i>Hub I/O Protocol Log</span>
+                    <button onclick="clearLog()" class="text-[10px] text-slate-400 hover:text-white">Clear</button>
+                </div>
+                <div id="protocolLog" class="font-mono text-[11px] h-28 overflow-y-auto space-y-1 text-slate-300">
+                    <div class="text-emerald-400">&gt; WeDo 2.0 Studio initialized in Simulation Mode.</div>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- Block Configuration Modal (for editing block parameters cleanly) -->
+    <div id="editModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 transform transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="modalTitle" class="text-lg font-bold text-slate-800">Configure Block</h3>
+                <button onclick="closeEditModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="modalBody" class="space-y-4">
+                <!-- Dynamic form inputs -->
+            </div>
+            <div class="mt-6 flex justify-end gap-2">
+                <button onclick="closeEditModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                <button onclick="saveBlockConfig()" class="px-5 py-2 rounded-xl text-sm font-bold bg-sky-600 hover:bg-sky-700 text-white shadow">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * LEGO EDUCATION WEDO 2.0 VISUAL CODING STUDIO
+         * Architecture:
+         * 1. Web Bluetooth Low Energy (BLE) Driver for WeDo 2.0 Smart Hub
+         * 2. Virtual 2D Hardware & Sensor Simulator + Tone.js Piezo Synthesizer
+         * 3. Block Definitions, Drag-and-Drop Workspace & Preset Manager
+         * 4. Asynchronous Step-by-Step Execution Engine with Loop & Sensor Support
+         * ============================================================================
+         */
+
+        // --- 1. LEGO WEDO 2.0 BLUETOOTH GATT CONSTANTS ---
+        const WEDO_SERVICE_HUB_INFO = '00001523-1212-efde-1523-785feabcd123';
+        const WEDO_SERVICE_IO       = '00004f0e-1212-efde-1523-785feabcd123';
+        const CHAR_ATTACHED_IO      = '00001527-1212-efde-1523-785feabcd123';
+        const CHAR_BATTERY_LEVEL    = '00002a19-0000-1000-8000-00805f9b34fb';
+        const CHAR_PORT_INPUT_VALUE = '00001560-1212-efde-1523-785feabcd123';
+        const CHAR_INPUT_FORMAT     = '00001563-1212-efde-1523-785feabcd123';
+        const CHAR_OUTPUT_COMMAND   = '00001565-1212-efde-1523-785feabcd123';
+        const WEDO_IO_TYPE_MOTOR    = 0x01; // Device type 1 = WeDo 2.0 Medium Motor
+
+        // WeDo 2.0 Hub RGB Color Palette (Index 0 - 10)
+        const WEDO_LED_COLORS = [
+            { id: 0,  name: 'Off',      hex: '#334155' },
+            { id: 1,  name: 'Pink',     hex: '#f472b6' },
+            { id: 2,  name: 'Purple',   hex: '#a855f7' },
+            { id: 3,  name: 'Blue',     hex: '#3b82f6' },
+            { id: 4,  name: 'Sky Blue', hex: '#38bdf8' },
+            { id: 5,  name: 'Teal',     hex: '#14b8a6' },
+            { id: 6,  name: 'Green',    hex: '#22c55e' },
+            { id: 7,  name: 'Yellow',   hex: '#eab308' },
+            { id: 8,  name: 'Orange',   hex: '#f97316' },
+            { id: 9,  name: 'Red',      hex: '#ef4444' },
+            { id: 10, name: 'White',    hex: '#f8fafc' }
+        ];
+
+        // Musical Notes for Piezo Buzzer
+        const PIEZO_NOTES = [
+            { label: 'C4 (262 Hz)', freq: 262 },
+            { label: 'D4 (294 Hz)', freq: 294 },
+            { label: 'E4 (330 Hz)', freq: 330 },
+            { label: 'F4 (349 Hz)', freq: 349 },
+            { label: 'G4 (392 Hz)', freq: 392 },
+            { label: 'A4 (440 Hz)', freq: 440 },
+            { label: 'B4 (494 Hz)', freq: 494 },
+            { label: 'C5 (523 Hz)', freq: 523 },
+            { label: 'Siren High (880 Hz)', freq: 880 },
+            { label: 'Siren Low (587 Hz)', freq: 587 }
+        ];
+
+        // --- GLOBAL APPLICATION STATE ---
+        const appState = {
+            mode: 'simulation', // 'simulation' | 'connecting' | 'connected'
+            bleDevice: null,
+            bleServer: null,
+            attachedIoChar: null,
+            outputChar: null,
+            inputChar: null,
+            inputFormatChar: null,
+
+            // Explicit Motor & Port State
+            motorState: {
+                isRunning: false,
+                power: 7,             // 1..10 scale (maps to 10..100%)
+                direction: 'cw',      // 'cw' | 'ccw'
+                targetPort: 'auto',   // 'auto' | '1' | '2' | 'both'
+                detectedMotorPorts: [], // Dynamically populated via 0x1527 Attached I/O
+                angleDeg: 0           // Persistent rotation angle for 2D simulator
+            },
+            ledColorId: 3,        // Default Blue
+            motionDistance: 10,   // 0 (close) to 10 (far)
+            tiltState: 'flat',    // 'flat', 'up', 'down', 'left', 'right'
+            batteryLevel: 100,
+
+            // Execution Engine State
+            isRunning: false,
+            executionToken: 0,
+            activeBlockId: null,
+
+            // Program Blocks Array
+            blocks: []
+        };
+
+        // Tone.js Synthesizer for Piezo Buzzer Audio
+        let synth = null;
+        function ensureAudioReady() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.Synth({
+                    oscillator: { type: 'square' }, // Classic piezo square wave
+                    envelope: { attack: 0.01, decay: 0.1, sustain: 0.6, release: 0.05 }
+                }).toDestination();
+                synth.volume.value = -10;
+            }
+            if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                Tone.start();
+            }
+        }
+
+        // --- 2. BLOCK LIBRARY DEFINITIONS ---
+        const BLOCK_TEMPLATES = [
+            // EVENT BLOCKS
+            {
+                type: 'event_start',
+                category: 'event',
+                label: 'Start Flag',
+                icon: 'fa-flag',
+                params: {}
+            },
+            {
+                type: 'event_key',
+                category: 'event',
+                label: 'Key Press',
+                icon: 'fa-keyboard',
+                params: { key: 'Space' }
+            },
+            {
+                type: 'event_motion',
+                category: 'event',
+                label: 'When Motion',
+                icon: 'fa-eye',
+                params: { threshold: 4 } // Triggers when distance <= threshold
+            },
+            {
+                type: 'event_tilt',
+                category: 'event',
+                label: 'When Tilt',
+                icon: 'fa-compass',
+                params: { direction: 'up' }
+            },
+
+            // MOTOR BLOCKS
+            {
+                type: 'motor_speed',
+                category: 'motor',
+                label: 'Motor Power',
+                icon: 'fa-gauge-high',
+                params: { level: 8 } // 1 to 10
+            },
+            {
+                type: 'motor_dir',
+                category: 'motor',
+                label: 'Motor Dir',
+                icon: 'fa-rotate',
+                params: { dir: 'cw' } // 'cw' or 'ccw'
+            },
+            {
+                type: 'motor_duration',
+                category: 'motor',
+                label: 'Motor On For',
+                icon: 'fa-stopwatch',
+                params: { seconds: 1.5, level: 8 }
+            },
+            {
+                type: 'motor_stop',
+                category: 'motor',
+                label: 'Motor Stop',
+                icon: 'fa-circle-stop',
+                params: {}
+            },
+
+            // HUB LIGHT & SOUND BLOCKS
+            {
+                type: 'hub_led',
+                category: 'hub',
+                label: 'Hub Light',
+                icon: 'fa-lightbulb',
+                params: { colorId: 6 } // Green
+            },
+            {
+                type: 'hub_sound',
+                category: 'hub',
+                label: 'Piezo Note',
+                icon: 'fa-music',
+                params: { freq: 523, duration: 0.4 }
+            },
+
+            // CONTROL & FLOW BLOCKS
+            {
+                type: 'ctrl_wait',
+                category: 'ctrl',
+                label: 'Wait',
+                icon: 'fa-hourglass-half',
+                params: { seconds: 1.0 }
+            },
+            {
+                type: 'ctrl_repeat',
+                category: 'ctrl',
+                label: 'Repeat',
+                icon: 'fa-repeat',
+                params: { times: 3, forever: false }
+            }
+        ];
+
+        // --- 3. PRESET PROGRAMS ---
+        const PRESETS = {
+            spin_flash: [
+                { id: uid(), type: 'event_start', category: 'event', params: {} },
+                { id: uid(), type: 'hub_led', category: 'hub', params: { colorId: 6 } },
+                { id: uid(), type: 'motor_dir', category: 'motor', params: { dir: 'cw' } },
+                { id: uid(), type: 'motor_speed', category: 'motor', params: { level: 8 } },
+                { id: uid(), type: 'ctrl_wait', category: 'ctrl', params: { seconds: 1.5 } },
+                { id: uid(), type: 'hub_led', category: 'hub', params: { colorId: 9 } },
+                { id: uid(), type: 'motor_dir', category: 'motor', params: { dir: 'ccw' } },
+                { id: uid(), type: 'ctrl_wait', category: 'ctrl', params: { seconds: 1.5 } },
+                { id: uid(), type: 'motor_stop', category: 'motor', params: {} },
+                { id: uid(), type: 'hub_led', category: 'hub', params: { colorId: 3 } }
+            ],
+            proximity_alarm: [
+                { id: uid(), type: 'event_motion', category: 'event', params: { threshold: 4 } },
+                { id: uid(), type: 'ctrl_repeat', category: 'ctrl', params: { times: 3, forever: false } },
+                { id: uid(), type: 'hub_led', category: 'hub', params: { colorId: 9 } },
+                { id: uid(), type: 'hub_sound', category: 'hub', params: { freq: 880, duration: 0.25 } },
+                { id: uid(), type: 'hub_led', category: 'hub', params: { colorId: 7 } },
+                { id: uid(), type: 'hub_sound', category: 'hub', params: { freq: 587, duration: 0.25 } },
+                { id: uid(), type: 'hub_led', category: 'hub', params: { colorId: 3 } }
+            ],
+            police_siren: [
+                { id: uid(), type: 'event_start', category: 'event', params: {} },
+                { id: uid(), type: 'ctrl_repeat', category: 'ctrl', params: { times: 4, forever: false } },
+                { id: uid(), type: 'hub_led', category: 'hub', params: { colorId: 9 } },
+                { id: uid(), type: 'hub_sound', category: 'hub', params: { freq: 880, duration: 0.3 } },
+                { id: uid(), type: 'hub_led', category: 'hub', params: { colorId: 3 } },
+                { id: uid(), type: 'hub_sound', category: 'hub', params: { freq: 587, duration: 0.3 } }
+            ],
+            tilt_racer: [
+                { id: uid(), type: 'event_tilt', category: 'event', params: { direction: 'up' } },
+                { id: uid(), type: 'hub_led', category: 'hub', params: { colorId: 6 } },
+                { id: uid(), type: 'hub_sound', category: 'hub', params: { freq: 523, duration: 0.2 } },
+                { id: uid(), type: 'motor_duration', category: 'motor', params: { seconds: 2.0, level: 10 } },
+                { id: uid(), type: 'hub_led', category: 'hub', params: { colorId: 3 } }
+            ],
+            empty: []
+        };
+
+        function uid() {
+            return 'blk_' + Math.random().toString(36).substring(2, 9);
+        }
+
+        // --- 4. WEB BLUETOOTH API INTEGRATION ---
+        async function toggleBluetoothConnection() {
+            if (appState.mode === 'connected' && appState.bleDevice) {
+                appState.bleDevice.gatt.disconnect();
+                return;
+            }
+
+            if (!navigator.bluetooth) {
+                showToast('Web Bluetooth is not supported in this browser. Using Simulation Mode!', 'warning');
+                logProtocol('ERR: navigator.bluetooth unavailable. Staying in Simulation Mode.', 'text-amber-400');
+                return;
+            }
+
+            try {
+                updateConnectionUI('connecting');
+                logProtocol('Scanning for LEGO WeDo 2.0 Smart Hub...', 'text-sky-400');
+
+                const device = await navigator.bluetooth.requestDevice({
+                    filters: [{ services: [WEDO_SERVICE_HUB_INFO] }],
+                    optionalServices: [WEDO_SERVICE_IO, 'battery_service']
+                });
+
+                appState.bleDevice = device;
+                device.addEventListener('gattserverdisconnected', onHubDisconnected);
+
+                logProtocol(`Connecting to ${device.name || 'Smart Hub'}...`, 'text-sky-400');
+                const server = await device.gatt.connect();
+                appState.bleServer = server;
+                appState.motorState.detectedMotorPorts = [];
+
+                // Subscribe to Attached I/O characteristic (0x1527) on Hub Info Service (0x1523) for dynamic port detection
+                try {
+                    const hubInfoService = await server.getPrimaryService(WEDO_SERVICE_HUB_INFO);
+                    appState.attachedIoChar = await hubInfoService.getCharacteristic(CHAR_ATTACHED_IO);
+                    await appState.attachedIoChar.startNotifications();
+                    appState.attachedIoChar.addEventListener('characteristicvaluechanged', handleAttachedIoNotification);
+                    logProtocol('Subscribed to Attached I/O port notifications (0x1527).', 'text-sky-300');
+                } catch (ioDetectErr) {
+                    logProtocol('Attached I/O auto-detect unavailable; defaulting to Port 1 fallback.', 'text-slate-400');
+                }
+
+                // Access WeDo 2.0 I/O Service
+                const ioService = await server.getPrimaryService(WEDO_SERVICE_IO);
+                appState.outputChar = await ioService.getCharacteristic(CHAR_OUTPUT_COMMAND);
+
+                try {
+                    appState.inputChar = await ioService.getCharacteristic(CHAR_PORT_INPUT_VALUE);
+                    appState.inputFormatChar = await ioService.getCharacteristic(CHAR_INPUT_FORMAT);
+                    await appState.inputChar.startNotifications();
+                    appState.inputChar.addEventListener('characteristicvaluechanged', handleSensorNotification);
+                } catch (sensorErr) {
+                    logProtocol('Note: Sensor notifications optional/unavailable on this port.', 'text-slate-400');
+                }
+
+                // Read Battery Level if available
+                try {
+                    const battService = await server.getPrimaryService('battery_service');
+                    const battChar = await battService.getCharacteristic(CHAR_BATTERY_LEVEL);
+                    const battVal = await battChar.readValue();
+                    appState.batteryLevel = battVal.getUint8(0);
+                    document.getElementById('batteryDisplay').innerHTML = `<i class="fa-solid fa-battery-full mr-1"></i>${appState.batteryLevel}%`;
+                } catch (e) {
+                    // Fallback battery indicator
+                }
+
+                updateConnectionUI('connected');
+                showToast(`Connected to ${device.name || 'WeDo 2.0 Smart Hub'}!`, 'success');
+                logProtocol('BLE Connected! Ready to send hardware commands.', 'text-emerald-400');
+
+                // Set Hub LED to Blue on connect
+                await sendHubLedCommand(3);
+
+            } catch (error) {
+                console.warn('Bluetooth connection aborted or failed:', error);
+                updateConnectionUI('simulation');
+                if (error.name !== 'NotFoundError') {
+                    showToast('Connection failed. Switched back to Simulation Mode.', 'warning');
+                }
+                logProtocol(`BLE Notice: ${error.message}`, 'text-amber-400');
+            }
+        }
+
+        function onHubDisconnected() {
+            appState.bleDevice = null;
+            appState.attachedIoChar = null;
+            appState.outputChar = null;
+            appState.inputChar = null;
+            appState.motorState.detectedMotorPorts = [];
+            stopProgram(true);
+            updateConnectionUI('simulation');
+            updateVirtualMotorUI();
+            showToast('WeDo 2.0 Hub disconnected. Switched to Simulation Mode.', 'warning');
+            logProtocol('BLE Disconnected. Fallback to Simulation Mode.', 'text-amber-400');
+        }
+
+        // Dynamic Port Detection via Attached I/O Characteristic (0x1527)
+        function handleAttachedIoNotification(event) {
+            const data = event.target.value;
+            if (data.byteLength < 2) return;
+            const portId = data.getUint8(0); // 0x01 or 0x02 for external ports
+            const eventType = data.getUint8(1); // 0x00 = Detached, 0x01 = Attached
+
+            if (portId !== 0x01 && portId !== 0x02) return;
+
+            if (eventType === 0x01 && data.byteLength >= 4) {
+                const deviceType = data.getUint8(3);
+                if (deviceType === WEDO_IO_TYPE_MOTOR) {
+                    if (!appState.motorState.detectedMotorPorts.includes(portId)) {
+                        appState.motorState.detectedMotorPorts.push(portId);
+                    }
+                    logProtocol(`Hardware Detected: Motor attached to Port ${portId}`, 'text-emerald-400');
+                    showToast(`Motor detected on Port ${portId}!`, 'success');
+                } else {
+                    logProtocol(`Hardware Detected: Device type 0x${deviceType.toString(16)} on Port ${portId}`, 'text-slate-300');
+                }
+            } else if (eventType === 0x00) {
+                appState.motorState.detectedMotorPorts = appState.motorState.detectedMotorPorts.filter(p => p !== portId);
+                logProtocol(`Hardware Detached: Port ${portId} disconnected`, 'text-amber-400');
+            }
+            updateVirtualMotorUI();
+        }
+        // --- 5. WEDO 2.0 HARDWARE & SIMULATOR COMMAND DRIVERS ---
+
+        // Serialize BLE writes to prevent GATT operation-in-progress collisions
+        let bleWriteQueue = Promise.resolve();
+
+        // Write raw byte array to WeDo 2.0 Output Characteristic (0x1565)
+        function writeWeDoCommand(byteArray, description) {
+            const hexStr = Array.from(byteArray).map(b => '0x' + b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+            const packetEl = document.getElementById('lastPacketHex');
+            if (packetEl) packetEl.textContent = hexStr;
+            logProtocol(`TX [${description}]: ${hexStr}`, 'text-sky-300');
+
+            if (appState.mode === 'connected' && appState.outputChar) {
+                bleWriteQueue = bleWriteQueue.then(async () => {
+                    try {
+                        await appState.outputChar.writeValue(new Uint8Array(byteArray));
+                    } catch (err) {
+                        logProtocol(`BLE Write Error: ${err.message}`, 'text-rose-400');
+                    }
+                });
+                return bleWriteQueue;
+            }
+            return Promise.resolve();
+        }
+
+        // Resolve which physical port(s) [0x01, 0x02] to address based on user setting & auto-detection
+        function resolveMotorTargetPorts() {
+            const pref = appState.motorState.targetPort;
+            if (pref === '1') return [0x01];
+            if (pref === '2') return [0x02];
+            if (pref === 'both') return [0x01, 0x02];
+
+            // 'auto': Use dynamically detected motor ports if available, else default to Port 0x01
+            if (appState.motorState.detectedMotorPorts.length > 0) {
+                return [...appState.motorState.detectedMotorPorts];
+            }
+            return [0x01];
+        }
+
+        function setTargetPort(portMode) {
+            appState.motorState.targetPort = portMode;
+            document.querySelectorAll('.port-btn').forEach(btn => {
+                if (btn.dataset.port === portMode) {
+                    btn.className = 'port-btn bg-sky-600 text-white px-2 py-1 rounded-md transition';
+                } else {
+                    btn.className = 'port-btn text-slate-600 hover:bg-slate-100 px-2 py-1 rounded-md transition';
+                }
+            });
+            updateVirtualMotorUI();
+
+            // If motor is currently running, immediately sync the newly selected port(s)
+            if (appState.motorState.isRunning) {
+                applyCurrentMotorState();
+            }
+        }
+
+        // Apply current motorState (isRunning, power 1..10, direction 'cw'|'ccw') to hardware & simulator
+        async function applyCurrentMotorState() {
+            const ms = appState.motorState;
+            const ports = resolveMotorTargetPorts();
+
+            if (!ms.isRunning || ms.power <= 0) {
+                await sendMotorStopAllPorts();
+                return;
+            }
+
+            // Map level 1..10 cleanly to 10..100 (minimum 10% threshold prevents physical motor stall)
+            const clampedLevel = Math.max(1, Math.min(10, Math.round(ms.power)));
+            ms.power = clampedLevel;
+            const pwmPercent = clampedLevel * 10; // 10..100
+
+            // Signed 8-bit power byte:
+            // Clockwise: 0x01..0x64 (1..100)
+            // Counter-Clockwise: (256 - pwmPercent) & 0xFF (0x9C..0xFF for -100..-1)
+            const powerByte = ms.direction === 'ccw'
+                ? ((256 - pwmPercent) & 0xFF)
+                : (pwmPercent & 0xFF);
+
+            const dirLabel = ms.direction === 'cw' ? 'CW' : 'CCW';
+            for (const portId of ports) {
+                await writeWeDoCommand(
+                    [portId, 0x01, 0x01, powerByte],
+                    `Port ${portId} Motor ${dirLabel} Lv.${clampedLevel} (${pwmPercent}%)`
+                );
+            }
+
+            updateVirtualMotorUI();
+        }
+
+        // Send explicit 0x00 stop/brake command to both Port 1 and Port 2 so motor never stays stuck spinning
+        async function sendMotorStopAllPorts() {
+            appState.motorState.isRunning = false;
+            await writeWeDoCommand([0x01, 0x01, 0x01, 0x00], 'Port 1 Motor STOP (Brake)');
+            await writeWeDoCommand([0x02, 0x01, 0x01, 0x00], 'Port 2 Motor STOP (Brake)');
+            updateVirtualMotorUI();
+        }
+
+        // Quick 0.6s Motor Pulse test to verify Bluetooth motor connection in one click
+        async function testMotorPulse() {
+            ensureAudioReady();
+            const prevRunning = appState.motorState.isRunning;
+            const prevPower = appState.motorState.power;
+            const prevDir = appState.motorState.direction;
+
+            appState.motorState.isRunning = true;
+            appState.motorState.power = 8;
+            appState.motorState.direction = 'cw';
+            await applyCurrentMotorState();
+
+            setTimeout(async () => {
+                if (prevRunning) {
+                    appState.motorState.isRunning = true;
+                    appState.motorState.power = prevPower;
+                    appState.motorState.direction = prevDir;
+                    await applyCurrentMotorState();
+                } else {
+                    await sendMotorStopAllPorts();
+                }
+            }, 600);
+        }
+
+        // Command: Set Hub RGB LED (Port 0x06, Command 0x04, Length 0x01, ColorIndex 0..10)
+        async function sendHubLedCommand(colorId) {
+            appState.ledColorId = colorId;
+            const colorObj = WEDO_LED_COLORS.find(c => c.id === colorId) || WEDO_LED_COLORS[3];
+            await writeWeDoCommand([0x06, 0x04, 0x01, colorId], `Hub LED -> ${colorObj.name}`);
+
+            const ledEl = document.getElementById('hubLedVisual');
+            const ledLabel = document.getElementById('ledLabel');
+            ledEl.style.backgroundColor = colorObj.hex;
+            ledEl.style.boxShadow = colorId === 0 ? 'none' : `0 0 14px ${colorObj.hex}`;
+            ledLabel.textContent = colorObj.name;
+        }
+
+        // Command: Play Piezo Note (Port 0x05, Command 0x02, Length 0x04, FreqLow, FreqHigh, DurLow, DurHigh)
+        async function sendPiezoCommand(freqHz, durationSec) {
+            const durMs = Math.max(50, Math.round(durationSec * 1000));
+            const fLow = freqHz & 0xff;
+            const fHigh = (freqHz >> 8) & 0xff;
+            const dLow = durMs & 0xff;
+            const dHigh = (durMs >> 8) & 0xff;
+
+            await writeWeDoCommand([0x05, 0x02, 0x04, fLow, fHigh, dLow, dHigh], `Piezo ${freqHz}Hz (${durationSec}s)`);
+
+            // Play audible tone via Tone.js in browser
+            ensureAudioReady();
+            if (synth) {
+                synth.triggerAttackRelease(freqHz, durationSec);
+            }
+
+            // Animate virtual buzzer icon
+            const buzzer = document.getElementById('buzzerVisual');
+            const noteText = document.getElementById('buzzerNoteText');
+            buzzer.classList.add('scale-110', 'bg-purple-500', 'text-white');
+            noteText.textContent = `${freqHz} Hz`;
+
+            setTimeout(() => {
+                buzzer.classList.remove('scale-110', 'bg-purple-500', 'text-white');
+                noteText.textContent = 'Silent';
+            }, durMs);
+        }
+
+        function updateVirtualMotorUI() {
+            const gear = document.getElementById('motorGearIcon');
+            const label = document.getElementById('motorTelemetryText');
+            const portBadge = document.getElementById('activePortBadge');
+            const ms = appState.motorState;
+            const ports = resolveMotorTargetPorts();
+
+            // Update Active Port Badge
+            portBadge.textContent = ports.length === 2 ? 'P1+2' : `P${ports[0]}`;
+
+            if (!ms.isRunning || ms.power <= 0) {
+                gear.classList.remove('text-emerald-600', 'text-amber-600');
+                label.textContent = `0/10 (STOPPED)`;
+            } else if (ms.direction === 'cw') {
+                gear.classList.remove('text-amber-600');
+                gear.classList.add('text-emerald-600');
+                label.textContent = `${ms.power}/10 (CW ↻)`;
+            } else {
+                gear.classList.remove('text-emerald-600');
+                gear.classList.add('text-amber-600');
+                label.textContent = `${ms.power}/10 (CCW ↺)`;
+            }
+        }
+
+        // Smooth Delta-Time (dt) Animation Loop for 2D Virtual Motor Gear
+        // Holds exact rotation angle without snapping back to 0deg when stopped
+        let lastMotorFrameTime = null;
+        function startMotorAnimationLoop() {
+            function tick(now) {
+                if (lastMotorFrameTime !== null) {
+                    const dtSec = Math.min(0.1, (now - lastMotorFrameTime) / 1000);
+                    const ms = appState.motorState;
+                    if (ms.isRunning && ms.power > 0) {
+                        // Angular velocity: 36 deg/sec per power unit (up to 360 deg/sec = 1 rev/sec at power 10)
+                        const dirSign = ms.direction === 'ccw' ? -1 : 1;
+                        const degPerSec = ms.power * 36 * dirSign;
+                        ms.angleDeg = (ms.angleDeg + degPerSec * dtSec) % 360;
+                        const spinner = document.getElementById('motorGearSpinner');
+                        if (spinner) {
+                            spinner.style.transform = `rotate(${ms.angleDeg.toFixed(2)}deg)`;
+                        }
+                    }
+                }
+                lastMotorFrameTime = now;
+                requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        }
+
+        // --- 6. INTERACTIVE SENSOR SIMULATOR CONTROLS ---
+        function updateSimulatedSensors(checkTriggers = true) {
+            const val = parseInt(document.getElementById('simMotionSlider').value, 10);
+            appState.motionDistance = val;
+            const desc = val <= 3 ? 'Very Close' : (val <= 6 ? 'Near' : 'Far');
+            document.getElementById('motionValDisplay').textContent = `${val} (${desc})`;
+
+            // Check if any Motion Event block starts the chain
+            if (checkTriggers && !appState.isRunning && appState.blocks.length > 0) {
+                const firstBlock = appState.blocks[0];
+                if (firstBlock.type === 'event_motion' && val <= firstBlock.params.threshold) {
+                    logProtocol(`Sensor Trigger: Motion distance ${val} <= ${firstBlock.params.threshold}`, 'text-indigo-400');
+                    startProgram();
+                }
+            }
+        }
+
+        function setSimulatedTilt(dir) {
+            appState.tiltState = dir;
+            const labels = { flat: 'Flat (0)', up: 'Tilt Up', down: 'Tilt Down', left: 'Tilt Left', right: 'Tilt Right' };
+            document.getElementById('tiltValDisplay').textContent = labels[dir];
+
+            // Highlight active tilt button
+            document.querySelectorAll('.tilt-btn').forEach(btn => {
+                if (btn.dataset.tilt === dir) {
+                    btn.className = 'tilt-btn active bg-amber-500 text-white text-[11px] font-bold py-1.5 rounded-lg transition';
+                } else {
+                    btn.className = 'tilt-btn bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold py-1.5 rounded-lg transition';
+                }
+            });
+
+            // Visually tilt the 2D Smart Hub
+            const hubBody = document.getElementById('virtualHubBody');
+            const transforms = {
+                flat: 'rotate(0deg) scale(1)',
+                up: 'perspective(400px) rotateX(14deg)',
+                down: 'perspective(400px) rotateX(-14deg)',
+                left: 'rotate(-8deg)',
+                right: 'rotate(8deg)'
+            };
+            hubBody.style.transform = transforms[dir];
+
+            // Check if first block is a Tilt Event trigger
+            if (!appState.isRunning && appState.blocks.length > 0) {
+                const firstBlock = appState.blocks[0];
+                if (firstBlock.type === 'event_tilt' && firstBlock.params.direction === dir) {
+                    logProtocol(`Sensor Trigger: Tilt matched '${dir}'`, 'text-amber-400');
+                    startProgram();
+                }
+            }
+        }
+
+        function triggerGreenFlagEvent() {
+            ensureAudioReady();
+            startProgram();
+        }
+
+        // Listen for keyboard events for 'Key Press' Event Block
+        window.addEventListener('keydown', (e) => {
+            if (document.getElementById('editModal').classList.contains('flex')) return;
+            if (!appState.isRunning && appState.blocks.length > 0) {
+                const firstBlock = appState.blocks[0];
+                if (firstBlock.type === 'event_key') {
+                    const targetKey = firstBlock.params.key;
+                    const pressed = e.code === 'Space' ? 'Space' : e.key.toUpperCase();
+                    if (targetKey === 'Any' || targetKey.toUpperCase() === pressed) {
+                        logProtocol(`Event Trigger: Key '${pressed}' pressed`, 'text-amber-300');
+                        startProgram();
+                    }
+                }
+            }
+        });
+
+        // --- 7. REAL-TIME EXECUTION ENGINE ---
+        function sleep(ms, token) {
+            return new Promise((resolve) => {
+                const start = performance.now();
+                function check() {
+                    if (!appState.isRunning || appState.executionToken !== token) {
+                        resolve(false);
+                        return;
+                    }
+                    if (performance.now() - start >= ms) {
+                        resolve(true);
+                    } else {
+                        requestAnimationFrame(check);
+                    }
+                }
+                requestAnimationFrame(check);
+            });
+        }
+
+        async function startProgram() {
+            if (appState.blocks.length === 0) {
+                showToast('Add some blocks to the canvas first!', 'warning');
+                return;
+            }
+
+            ensureAudioReady();
+
+            // Stop any previous execution cleanly
+            appState.executionToken++;
+            const myToken = appState.executionToken;
+            appState.isRunning = true;
+
+            updateExecutionUI(true);
+            logProtocol('▶ Program execution started.', 'text-emerald-400');
+
+            try {
+                await executeBlockSequence(appState.blocks, myToken);
+            } catch (err) {
+                console.error(err);
+            }
+
+            if (appState.executionToken === myToken) {
+                appState.isRunning = false;
+                appState.activeBlockId = null;
+                renderWorkspace();
+                updateExecutionUI(false);
+                logProtocol('■ Program finished.', 'text-slate-400');
+            }
+        }
+
+        async function executeBlockSequence(blocks, token) {
+            let i = 0;
+            while (i < blocks.length) {
+                if (!appState.isRunning || appState.executionToken !== token) return;
+
+                const block = blocks[i];
+                appState.activeBlockId = block.id;
+                renderWorkspace();
+
+                // Handle Repeat Loop Block: loops all subsequent blocks in the chain
+                if (block.type === 'ctrl_repeat') {
+                    const remainingBlocks = blocks.slice(i + 1);
+                    if (remainingBlocks.length === 0) {
+                        await sleep(300, token);
+                        return;
+                    }
+
+                    const maxLoops = block.params.forever ? Infinity : Math.max(1, block.params.times);
+                    for (let count = 0; count < maxLoops; count++) {
+                        if (!appState.isRunning || appState.executionToken !== token) return;
+                        appState.activeBlockId = block.id;
+                        renderWorkspace();
+                        await sleep(180, token);
+                        await executeBlockSequence(remainingBlocks, token);
+                    }
+                    return; // Repeat consumes the rest of the sequence
+                }
+
+                // Execute individual block
+                await executeSingleBlock(block, token);
+                i++;
+            }
+        }
+
+        async function executeSingleBlock(block, token) {
+            switch (block.type) {
+                case 'event_start':
+                case 'event_key':
+                case 'event_motion':
+                case 'event_tilt':
+                    await sleep(220, token);
+                    break;
+
+                case 'motor_speed': {
+                    // Normalize legacy speed (-100..100) or 1..10 level
+                    let lvl = block.params.level !== undefined
+                        ? block.params.level
+                        : Math.max(1, Math.min(10, Math.round(Math.abs(block.params.speed || 80) / 10)));
+                    if (block.params.speed !== undefined && block.params.speed < 0) {
+                        appState.motorState.direction = 'ccw';
+                    }
+                    appState.motorState.power = Math.max(1, Math.min(10, Math.round(lvl)));
+                    appState.motorState.isRunning = true;
+                    await applyCurrentMotorState();
+                    await sleep(140, token);
+                    break;
+                }
+
+                case 'motor_dir': {
+                    appState.motorState.direction = block.params.dir === 'ccw' ? 'ccw' : 'cw';
+                    // If motor is already running, immediately reverse/apply new direction at current power
+                    if (appState.motorState.isRunning) {
+                        await applyCurrentMotorState();
+                    } else {
+                        updateVirtualMotorUI();
+                    }
+                    await sleep(140, token);
+                    break;
+                }
+
+                case 'motor_duration': {
+                    const lvl = block.params.level !== undefined
+                        ? block.params.level
+                        : Math.max(1, Math.min(10, Math.round(Math.abs(block.params.speed || 80) / 10)));
+                    appState.motorState.power = Math.max(1, Math.min(10, Math.round(lvl)));
+                    appState.motorState.isRunning = true;
+                    await applyCurrentMotorState();
+
+                    const completed = await sleep(block.params.seconds * 1000, token);
+                    if (completed) {
+                        await sendMotorStopAllPorts();
+                    }
+                    break;
+                }
+
+                case 'motor_stop':
+                    await sendMotorStopAllPorts();
+                    await sleep(140, token);
+                    break;
+
+                case 'hub_led':
+                    await sendHubLedCommand(block.params.colorId);
+                    await sleep(200, token);
+                    break;
+
+                case 'hub_sound':
+                    await sendPiezoCommand(block.params.freq, block.params.duration);
+                    await sleep(block.params.duration * 1000 + 60, token);
+                    break;
+
+                case 'ctrl_wait':
+                    await sleep(block.params.seconds * 1000, token);
+                    break;
+            }
+        }
+
+        async function stopProgram(silent = false) {
+            appState.executionToken++;
+            appState.isRunning = false;
+            appState.activeBlockId = null;
+            updateExecutionUI(false);
+            renderWorkspace();
+            await sendMotorStopAllPorts();
+            if (!silent) {
+                logProtocol('■ Execution stopped by user.', 'text-amber-400');
+            }
+        }
+
+        async function emergencyStop() {
+            await stopProgram(true);
+            await sendHubLedCommand(9); // Flash Red
+            showToast('EMERGENCY STOP: All motors halted!', 'error');
+            logProtocol('🛑 EMERGENCY STOP TRIGGERED!', 'text-rose-500 font-bold');
+            setTimeout(() => {
+                if (!appState.isRunning) sendHubLedCommand(3);
+            }, 900);
+        }
+
+        function updateExecutionUI(running) {
+            const badge = document.getElementById('executionStateBadge');
+            const runBtn = document.getElementById('runBtn');
+            if (running) {
+                badge.textContent = 'Running...';
+                badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 animate-pulse';
+                runBtn.classList.add('ring-4', 'ring-emerald-200');
+            } else {
+                badge.textContent = 'Ready';
+                badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600';
+                runBtn.classList.remove('ring-4', 'ring-emerald-200');
+            }
+        }
+
+        // --- 8. WORKSPACE RENDERING & DRAG-AND-DROP ---
+        let draggedBlockInfo = null; // { source: 'palette'|'workspace', templateType?, index? }
+
+        function renderPalette(filterCat = 'all') {
+            const container = document.getElementById('paletteContainer');
+            container.innerHTML = '';
+
+            const filtered = filterCat === 'all'
+                ? BLOCK_TEMPLATES
+                : BLOCK_TEMPLATES.filter(b => b.category === filterCat);
+
+            filtered.forEach(tpl => {
+                const el = document.createElement('div');
+                el.className = `wedo-block no-next block-${tpl.category} select-none group`;
+                el.draggable = true;
+
+                el.innerHTML = `
+                    <button onclick="event.stopPropagation(); addBlockToWorkspace('${tpl.type}')"
+                            title="Click to append block"
+                            class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white text-slate-800 shadow-md border border-slate-200 flex items-center justify-center text-xs font-extrabold opacity-90 group-hover:scale-110 transition">
+                        +
+                    </button>
+                    <i class="fa-solid ${tpl.icon} text-xl mb-1.5"></i>
+                    <span class="text-xs text-center leading-tight">${tpl.label}</span>
+                `;
+
+                el.addEventListener('dragstart', (e) => {
+                    draggedBlockInfo = { source: 'palette', templateType: tpl.type };
+                    e.dataTransfer.effectAllowed = 'copy';
+                });
+
+                container.appendChild(el);
+            });
+        }
+
+        function filterPalette(category) {
+            document.querySelectorAll('.palette-tab').forEach(btn => {
+                if (btn.dataset.cat === category) {
+                    btn.classList.add('ring-2', 'ring-offset-1', 'ring-slate-700');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-offset-1', 'ring-slate-700');
+                }
+            });
+            renderPalette(category);
+        }
+
+        function addBlockToWorkspace(templateType, insertIndex = null) {
+            const tpl = BLOCK_TEMPLATES.find(t => t.type === templateType);
+            if (!tpl) return;
+
+            const newBlock = {
+                id: uid(),
+                type: tpl.type,
+                category: tpl.category,
+                params: JSON.parse(JSON.stringify(tpl.params))
+            };
+
+            if (insertIndex !== null && insertIndex >= 0 && insertIndex <= appState.blocks.length) {
+                appState.blocks.splice(insertIndex, 0, newBlock);
+            } else {
+                appState.blocks.push(newBlock);
+            }
+            renderWorkspace();
+        }
+
+        function removeBlock(index) {
+            appState.blocks.splice(index, 1);
+            renderWorkspace();
+        }
+
+        function renderWorkspace() {
+            const canvas = document.getElementById('workspaceCanvas');
+            canvas.innerHTML = '';
+
+            if (appState.blocks.length === 0) {
+                canvas.innerHTML = `
+                    <div class="w-full flex flex-col items-center justify-center text-slate-400 py-8 pointer-events-none">
+                        <i class="fa-solid fa-puzzle-piece text-4xl mb-2 text-slate-300"></i>
+                        <p class="text-sm font-semibold">Drag blocks here or click <span class="text-sky-600 font-bold">+</span> on any block below to build your code!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let inRepeatScope = false;
+            let currentContainer = canvas;
+
+            appState.blocks.forEach((block, index) => {
+                // If we hit a repeat block, wrap subsequent blocks in a visual loop bracket
+                if (block.type === 'ctrl_repeat' && !inRepeatScope) {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'repeat-wrapper';
+                    canvas.appendChild(wrapper);
+                    currentContainer = wrapper;
+                    inRepeatScope = true;
+                }
+
+                const isLast = index === appState.blocks.length - 1;
+                const isActive = appState.activeBlockId === block.id;
+                const tpl = BLOCK_TEMPLATES.find(t => t.type === block.type);
+
+                const blockEl = document.createElement('div');
+                blockEl.className = `wedo-block block-${block.category} ${isLast ? 'no-next' : ''} ${isActive ? 'block-active' : ''} group`;
+                blockEl.draggable = true;
+                blockEl.dataset.index = index;
+
+                // Click block to edit parameters
+                blockEl.onclick = () => openEditModal(index);
+
+                // Drag existing block to reorder
+                blockEl.addEventListener('dragstart', (e) => {
+                    draggedBlockInfo = { source: 'workspace', index };
+                    e.dataTransfer.effectAllowed = 'move';
+                });
+
+                blockEl.innerHTML = `
+                    <button onclick="event.stopPropagation(); removeBlock(${index})"
+                            title="Delete block"
+                            class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-500 hover:bg-rose-600 text-white shadow flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition z-30">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                    <i class="fa-solid ${tpl ? tpl.icon : 'fa-cube'} text-lg mb-1"></i>
+                    <span class="text-[11px] font-bold tracking-tight text-center leading-none">${tpl ? tpl.label : block.type}</span>
+                    <div class="mt-1.5 px-2 py-0.5 rounded-md bg-black/15 text-[11px] font-extrabold whitespace-nowrap">
+                        ${formatBlockParamSummary(block)}
+                    </div>
+                `;
+
+                currentContainer.appendChild(blockEl);
+            });
+        }
+
+        function formatBlockParamSummary(block) {
+            const p = block.params;
+            switch (block.type) {
+                case 'event_start': return 'Green Flag';
+                case 'event_key': return `Key: ${p.key}`;
+                case 'event_motion': return `Dist ≤ ${p.threshold}`;
+                case 'event_tilt': return `Tilt: ${p.direction.toUpperCase()}`;
+                case 'motor_speed': {
+                    const lvl = p.level !== undefined ? p.level : Math.round(Math.abs(p.speed || 80) / 10);
+                    return `Power ${lvl}/10`;
+                }
+                case 'motor_dir': return p.dir === 'cw' ? 'Clockwise ↻' : 'Counter ↺';
+                case 'motor_duration': {
+                    const lvl = p.level !== undefined ? p.level : Math.round(Math.abs(p.speed || 80) / 10);
+                    return `${p.seconds}s @ Lv.${lvl}`;
+                }
+                case 'motor_stop': return 'Brake (0x00)';
+                case 'hub_led': {
+                    const c = WEDO_LED_COLORS.find(col => col.id === p.colorId) || WEDO_LED_COLORS[3];
+                    return `<span class="inline-block w-2.5 h-2.5 rounded-full mr-1 align-middle border border-white/60" style="background:${c.hex}"></span>${c.name}`;
+                }
+                case 'hub_sound': return `${p.freq}Hz (${p.duration}s)`;
+                case 'ctrl_wait': return `${p.seconds} sec`;
+                case 'ctrl_repeat': return p.forever ? 'Forever ∞' : `${p.times}x`;
+                default: return '';
+            }
+        }
+
+        // Drag and Drop Handlers on Workspace Canvas
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = draggedBlockInfo?.source === 'palette' ? 'copy' : 'move';
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            if (!draggedBlockInfo) return;
+
+            // Calculate drop position index based on horizontal mouse X
+            const canvas = document.getElementById('workspaceCanvas');
+            const blockElements = Array.from(canvas.querySelectorAll('.wedo-block'));
+            let targetIndex = appState.blocks.length;
+
+            for (let i = 0; i < blockElements.length; i++) {
+                const rect = blockElements[i].getBoundingClientRect();
+                const midX = rect.left + rect.width / 2;
+                if (e.clientX < midX) {
+                    targetIndex = parseInt(blockElements[i].dataset.index, 10);
+                    break;
+                }
+            }
+
+            if (draggedBlockInfo.source === 'palette') {
+                addBlockToWorkspace(draggedBlockInfo.templateType, targetIndex);
+            } else if (draggedBlockInfo.source === 'workspace') {
+                const fromIdx = draggedBlockInfo.index;
+                if (fromIdx !== targetIndex) {
+                    const [moved] = appState.blocks.splice(fromIdx, 1);
+                    const adjustedTarget = fromIdx < targetIndex ? targetIndex - 1 : targetIndex;
+                    appState.blocks.splice(adjustedTarget, 0, moved);
+                    renderWorkspace();
+                }
+            }
+            draggedBlockInfo = null;
+        }
+
+        // --- 9. BLOCK PARAMETER EDITOR MODAL ---
+        let editingBlockIndex = null;
+
+        function openEditModal(index) {
+            const block = appState.blocks[index];
+            if (!block) return;
+
+            // Blocks without configurable parameters
+            if (block.type === 'event_start' || block.type === 'motor_stop') {
+                showToast('This block has no extra settings to configure.', 'info');
+                return;
+            }
+
+            editingBlockIndex = index;
+            const tpl = BLOCK_TEMPLATES.find(t => t.type === block.type);
+            document.getElementById('modalTitle').textContent = `Edit ${tpl.label}`;
+
+            const body = document.getElementById('modalBody');
+            const p = block.params;
+            let html = '';
+
+            if (block.type === 'event_key') {
+                html = `
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Trigger Key</label>
+                    <select id="cfg_key" class="w-full p-2.5 rounded-xl border border-slate-300 font-semibold">
+                        <option value="Space" ${p.key === 'Space' ? 'selected' : ''}>Spacebar</option>
+                        <option value="A" ${p.key === 'A' ? 'selected' : ''}>Key A</option>
+                        <option value="B" ${p.key === 'B' ? 'selected' : ''}>Key B</option>
+                        <option value="Any" ${p.key === 'Any' ? 'selected' : ''}>Any Key</option>
+                    </select>
+                `;
+            } else if (block.type === 'event_motion') {
+                html = `
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Trigger when Object Distance ≤ <span id="lbl_thresh">${p.threshold}</span></label>
+                    <input id="cfg_threshold" type="range" min="1" max="9" value="${p.threshold}" oninput="document.getElementById('lbl_thresh').textContent=this.value" class="w-full accent-amber-500">
+                    <p class="text-xs text-slate-500 mt-1">0 is right in front of sensor, 10 is far away.</p>
+                `;
+            } else if (block.type === 'event_tilt') {
+                html = `
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Trigger Tilt Orientation</label>
+                    <select id="cfg_direction" class="w-full p-2.5 rounded-xl border border-slate-300 font-semibold">
+                        <option value="up" ${p.direction === 'up' ? 'selected' : ''}>Tilt Up</option>
+                        <option value="down" ${p.direction === 'down' ? 'selected' : ''}>Tilt Down</option>
+                        <option value="left" ${p.direction === 'left' ? 'selected' : ''}>Tilt Left</option>
+                        <option value="right" ${p.direction === 'right' ? 'selected' : ''}>Tilt Right</option>
+                        <option value="flat" ${p.direction === 'flat' ? 'selected' : ''}>Flat (Level)</option>
+                    </select>
+                `;
+            } else if (block.type === 'motor_speed') {
+                const currentLvl = p.level !== undefined ? p.level : Math.max(1, Math.min(10, Math.round(Math.abs(p.speed || 80) / 10)));
+                html = `
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Motor Power Level (1–10): <span id="lbl_spd">${currentLvl}/10 (${currentLvl * 10}%)</span></label>
+                    <input id="cfg_level" type="range" min="1" max="10" step="1" value="${currentLvl}" oninput="document.getElementById('lbl_spd').textContent=this.value+'/10 ('+(this.value*10)+'%)'" class="w-full accent-emerald-600">
+                    <p class="text-xs text-slate-500 mt-1">Maps cleanly to 10%–100% PWM so the WeDo 2.0 motor never stalls.</p>
+                `;
+            } else if (block.type === 'motor_dir') {
+                html = `
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Rotation Direction</label>
+                    <select id="cfg_dir" class="w-full p-2.5 rounded-xl border border-slate-300 font-semibold">
+                        <option value="cw" ${p.dir === 'cw' ? 'selected' : ''}>Clockwise (CW ↻)</option>
+                        <option value="ccw" ${p.dir === 'ccw' ? 'selected' : ''}>Counter-Clockwise (CCW ↺)</option>
+                    </select>
+                `;
+            } else if (block.type === 'motor_duration') {
+                const currentLvl = p.level !== undefined ? p.level : Math.max(1, Math.min(10, Math.round(Math.abs(p.speed || 80) / 10)));
+                html = `
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Duration (Seconds)</label>
+                        <input id="cfg_seconds" type="number" min="0.1" max="30" step="0.1" value="${p.seconds}" class="w-full p-2.5 rounded-xl border border-slate-300 font-semibold">
+                    </div>
+                    <div class="mt-3">
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Motor Power Level (1–10): <span id="lbl_mspd">${currentLvl}/10 (${currentLvl * 10}%)</span></label>
+                        <input id="cfg_level" type="range" min="1" max="10" step="1" value="${currentLvl}" oninput="document.getElementById('lbl_mspd').textContent=this.value+'/10 ('+(this.value*10)+'%)'" class="w-full accent-emerald-600">
+                    </div>
+                `;
+            } else if (block.type === 'hub_led') {
+                const swatches = WEDO_LED_COLORS.map(c => `
+                    <button type="button" onclick="document.getElementById('cfg_colorId').value=${c.id}; document.querySelectorAll('.swatch-btn').forEach(b=>b.classList.remove('ring-4','ring-slate-800')); this.classList.add('ring-4','ring-slate-800');"
+                            class="swatch-btn flex items-center gap-2 p-2 rounded-xl border border-slate-200 text-xs font-bold ${p.colorId === c.id ? 'ring-4 ring-slate-800' : ''}">
+                        <span class="w-5 h-5 rounded-md border border-slate-300" style="background:${c.hex}"></span>
+                        <span>${c.name}</span>
+                    </button>
+                `).join('');
+                html = `
+                    <input type="hidden" id="cfg_colorId" value="${p.colorId}">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Choose Hub LED Color</label>
+                    <div class="grid grid-cols-2 gap-2 max-h-56 overflow-y-auto p-1">${swatches}</div>
+                `;
+            } else if (block.type === 'hub_sound') {
+                const opts = PIEZO_NOTES.map(n => `<option value="${n.freq}" ${p.freq === n.freq ? 'selected' : ''}>${n.label}</option>`).join('');
+                html = `
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Musical Note / Frequency</label>
+                        <select id="cfg_freq" class="w-full p-2.5 rounded-xl border border-slate-300 font-semibold">${opts}</select>
+                    </div>
+                    <div class="mt-3">
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Note Length (Seconds)</label>
+                        <input id="cfg_duration" type="number" min="0.1" max="5" step="0.1" value="${p.duration}" class="w-full p-2.5 rounded-xl border border-slate-300 font-semibold">
+                    </div>
+                `;
+            } else if (block.type === 'ctrl_wait') {
+                html = `
+                    <label class="block text-sm font-bold text-slate-700 mb-1">Wait Duration (Seconds)</label>
+                    <input id="cfg_seconds" type="number" min="0.1" max="60" step="0.1" value="${p.seconds}" class="w-full p-2.5 rounded-xl border border-slate-300 font-semibold">
+                `;
+            } else if (block.type === 'ctrl_repeat') {
+                html = `
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Repeat Count</label>
+                        <input id="cfg_times" type="number" min="1" max="99" value="${p.times}" class="w-full p-2.5 rounded-xl border border-slate-300 font-semibold">
+                    </div>
+                    <label class="flex items-center gap-2 mt-3 cursor-pointer">
+                        <input id="cfg_forever" type="checkbox" ${p.forever ? 'checked' : ''} class="w-4 h-4 accent-orange-500">
+                        <span class="text-sm font-bold text-slate-700">Loop Forever (∞)</span>
+                    </label>
+                `;
+            }
+
+            body.innerHTML = html;
+            const modal = document.getElementById('editModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('editModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            editingBlockIndex = null;
+        }
+
+        function saveBlockConfig() {
+            if (editingBlockIndex === null) return;
+            const block = appState.blocks[editingBlockIndex];
+            const p = block.params;
+
+            if (block.type === 'event_key') p.key = document.getElementById('cfg_key').value;
+            if (block.type === 'event_motion') p.threshold = parseInt(document.getElementById('cfg_threshold').value, 10);
+            if (block.type === 'event_tilt') p.direction = document.getElementById('cfg_direction').value;
+            if (block.type === 'motor_speed') {
+                p.level = parseInt(document.getElementById('cfg_level').value, 10);
+                delete p.speed;
+            }
+            if (block.type === 'motor_dir') p.dir = document.getElementById('cfg_dir').value;
+            if (block.type === 'motor_duration') {
+                p.seconds = Math.max(0.1, parseFloat(document.getElementById('cfg_seconds').value) || 1);
+                p.level = parseInt(document.getElementById('cfg_level').value, 10);
+                delete p.speed;
+            }
+            if (block.type === 'hub_led') p.colorId = parseInt(document.getElementById('cfg_colorId').value, 10);
+            if (block.type === 'hub_sound') {
+                p.freq = parseInt(document.getElementById('cfg_freq').value, 10);
+                p.duration = Math.max(0.1, parseFloat(document.getElementById('cfg_duration').value) || 0.3);
+            }
+            if (block.type === 'ctrl_wait') p.seconds = Math.max(0.1, parseFloat(document.getElementById('cfg_seconds').value) || 1);
+            if (block.type === 'ctrl_repeat') {
+                p.times = Math.max(1, parseInt(document.getElementById('cfg_times').value, 10) || 3);
+                p.forever = document.getElementById('cfg_forever').checked;
+            }
+
+            closeEditModal();
+            renderWorkspace();
+        }
+
+        // --- 10. PRESETS, LOGGING & NOTIFICATIONS ---
+        function loadSelectedPreset() {
+            stopProgram(true);
+            const key = document.getElementById('presetSelect').value;
+            const templateList = PRESETS[key] || [];
+            appState.blocks = templateList.map(b => ({
+                ...b,
+                id: uid(),
+                params: JSON.parse(JSON.stringify(b.params))
+            }));
+            renderWorkspace();
+            logProtocol(`Loaded preset: "${key.replace('_', ' ')}"`, 'text-sky-400');
+        }
+
+        function clearWorkspace() {
+            stopProgram(true);
+            appState.blocks = [];
+            renderWorkspace();
+            logProtocol('Workspace cleared.', 'text-slate-400');
+        }
+
+        function logProtocol(msg, colorClass = 'text-slate-300') {
+            const logEl = document.getElementById('protocolLog');
+            const line = document.createElement('div');
+            line.className = colorClass;
+            const time = new Date().toLocaleTimeString([], { hour12: false, minute: '2-digit', second: '2-digit' });
+            line.textContent = `[${time}] ${msg}`;
+            logEl.appendChild(line);
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('protocolLog').innerHTML = '';
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const styles = {
+                info: 'bg-slate-800 text-white border-slate-700',
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                warning: 'bg-amber-500 text-slate-950 border-amber-400',
+                error: 'bg-rose-600 text-white border-rose-500'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-bold flex items-center gap-2 transition-all transform translate-y-0 ${styles[type] || styles.info}`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-info"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // --- INITIALIZATION ON LOAD ---
+        window.onload = function () {
+            renderPalette('all');
+            loadSelectedPreset(); // Load "Spin & Flash" by default
+            updateSimulatedSensors(false);
+            updateVirtualMotorUI();
+            startMotorAnimationLoop();
+        };
+    </script>
 </body>
 </html>
+```
